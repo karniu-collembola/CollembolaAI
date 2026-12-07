@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>CollembolaAI — карта состояния почв кампуса</title>
+<link rel="icon" href="img/emblem.png">
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: map fills the screen, analysis panel on the right (below the map on phones) */
+:root{
+  --bg:#f4f5f1; --panel:#ffffff; --fg:#1d2420; --muted:#5d6a62; --line:#d9ddd5; --accent:#2f6b4f; --chip:#eef1ea;
+  --c1:#1a9850; --c2:#91cf60; --c3:#fee08b; --c4:#d73027;
+  --f-body:'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --f-mono:'IBM Plex Mono', ui-monospace, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#121614; --panel:#1a201d; --fg:#e7ebe6; --muted:#9aa79f; --line:#2c3530; --accent:#7cc49d; --chip:#222a26; color-scheme:dark } }
+:root[data-theme="dark"]{ --bg:#121614; --panel:#1a201d; --fg:#e7ebe6; --muted:#9aa79f; --line:#2c3530; --accent:#7cc49d; --chip:#222a26; color-scheme:dark }
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 var(--f-body);display:flex;flex-direction:column}
+header{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);background:var(--panel)}
+h1{font-size:16px;margin:0;font-weight:700;text-wrap:balance}
+h1 small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tabs button,.seg button{font:600 12px var(--f-body);border:1px solid var(--line);background:var(--chip);color:var(--fg);padding:6px 10px;border-radius:999px;cursor:pointer}
+.tabs button[aria-pressed="true"],.seg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+main{flex:1;display:grid;grid-template-columns:1fr 360px;min-height:0}
+#map{min-height:300px;background:var(--chip)}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:14px 16px;min-width:0;display:flex;flex-direction:column;gap:14px}
+aside h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:0}
+.legend{display:grid;gap:6px}
+.lg{display:flex;gap:8px;align-items:flex-start;font-size:13px}
+.sw{flex:0 0 14px;height:14px;border-radius:50%;border:1px solid #333;margin-top:2px}
+.sq{border-radius:2px}
+.note{font-size:12px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+td.n,th.n{text-align:right;white-space:nowrap;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+tr.site{cursor:pointer} tr.site:hover{background:var(--chip)}
+.pill{display:inline-block;min-width:22px;text-align:center;font:600 11px var(--f-mono);padding:1px 5px;border-radius:999px;border:1px solid #333;color:#111}
+.tbl{overflow-x:auto}
+.leaflet-popup-content{font:13px/1.4 var(--f-body);margin:10px 12px;min-width:220px}
+.pop h3{font-size:14px;margin:0 0 2px}
+.pop .meta{color:#5d6a62;font-size:12px;margin-bottom:6px}
+.pop dl{display:grid;grid-template-columns:auto auto;gap:2px 12px;margin:0}
+.pop dt{color:#5d6a62} .pop dd{margin:0;font-family:var(--f-mono);text-align:right}
+.lab{font:700 10px var(--f-body);color:#000;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap}
+.mk{display:flex;align-items:center;justify-content:center}
+@media (max-width:820px){ main{grid-template-columns:1fr;grid-template-rows:60vh auto} aside{border-left:0;border-top:1px solid var(--line)} }
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+</head>
+<body>
+<header>
+  <a href="index.html" id="back" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:inherit"><img src="img/emblem.png" alt="" style="width:40px;height:40px"><span id="back-t" style="font:600 12px var(--f-body);color:var(--accent)"></span></a>
+  <h1 id="t-title" style="flex:1">Биологическое состояние почв кампуса по коллемболам<small id="t-sub">КарНИУ им. Е.А. Букетова, 2026 · подстилочные пробы и ловушки</small></h1>
+  <div class="row">
+    <div class="tabs" role="group" aria-label="Слой карты" id="tabs"></div>
+    <div class="seg" role="group" aria-label="Язык"><button id="lang-ru" aria-pressed="true">RU</button> <button id="lang-en" aria-pressed="false">EN</button></div>
+  </div>
+</header>
+<main>
+  <div id="map" aria-label="Карта"></div>
+  <aside>
+    <section><h2 id="t-leg">Легенда</h2><div class="legend" id="legend"></div><p class="note" id="layer-note"></p></section>
+    <section><div class="row"><button class="tabs-btn" id="go-campus"></button><button class="tabs-btn" id="go-ctrl"></button></div></section>
+    <section><h2 id="t-tab">Пробы</h2><div class="tbl"><table id="tbl"></table></div><p class="note" id="t-tabnote"></p></section>
+    <section><p class="note" id="t-foot"></p></section>
+  </aside>
+</main>
+<script src="leaflet/leaflet.js"></script>
+<script>
+const DATA = {"spring": [{"label": "4", "eventID": "CAI2026-L001", "eventDate": "2026-04-27", "site_ru": "Степной участок с редкими смешанными посадками деревьев", "site_en": "steppe plot with sparse mixed tree plantings", "group": "steppe plots", "fieldNumber": "2.1-3 пробы", "QBS": 58, "ratio_ctrl": 1.45, "taxa": 7, "mean_EMI": 8.3, "epi": 5, "hemi": 1, "eu": 1, "ul": 4, "ll": 2, "ls": 0, "us": 0, "ds": 1, "soil_taxa": 1, "class": "III", "lat": 49.767579, "lon": 73.121693}, {"label": "13", "eventID": "CAI2026-L002", "eventDate": "2026-04-27", "site_ru": "Аллея Populus alba возле теплицы", "site_en": "tree avenue of Populus alba near greenhouse", "group": "tree plantings (avenues, arboretum)", "fieldNumber": "2.4-5 пробы", "QBS": 53, "ratio_ctrl": 1.33, "taxa": 8, "mean_EMI": 6.6, "epi": 7, "hemi": 1, "eu": 0, "ul": 6, "ll": 2, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "class": "III", "lat": 49.76744, "lon": 73.122752}, {"label": "7", "eventID": "CAI2026-L003", "eventDate": "2026-04-27", "site_ru": "Парковый газон с групповыми посадками Quercus robur", "site_en": "park lawn with groups of planted Quercus robur", "group": "park and parterre lawns", "fieldNumber": "2.7-9 пробы", "QBS": 153, "ratio_ctrl": 3.82, "taxa": 17, "mean_EMI": 9.0, "epi": 10, "hemi": 5, "eu": 2, "ul": 12, "ll": 2, "ls": 0, "us": 2, "ds": 1, "soil_taxa": 3, "class": "I", "lat": 49.767883, "lon": 73.122689}, {"label": "15a", "eventID": "CAI2026-L004", "eventDate": "2026-04-27", "site_ru": "Дендрарий", "site_en": "arboretum", "group": "tree plantings (avenues, arboretum)", "fieldNumber": "2.10 пробы", "QBS": 107, "ratio_ctrl": 2.68, "taxa": 10, "mean_EMI": 10.7, "epi": 3, "hemi": 6, "eu": 1, "ul": 7, "ll": 2, "ls": 0, "us": 1, "ds": 0, "soil_taxa": 1, "class": "II", "lat": 49.768267, "lon": 73.121634}, {"label": "15b", "eventID": "CAI2026-L005", "eventDate": "2026-04-27", "site_ru": "Дендрарий", "site_en": "arboretum", "group": "tree plantings (avenues, arboretum)", "fieldNumber": "2.11 пробы", "QBS": 136, "ratio_ctrl": 3.4, "taxa": 13, "mean_EMI": 10.5, "epi": 5, "hemi": 5, "eu": 3, "ul": 7, "ll": 2, "ls": 0, "us": 3, "ds": 1, "soil_taxa": 4, "class": "I", "lat": 49.768267, "lon": 73.122134}, {"label": "2", "eventID": "CAI2026-L006", "eventDate": "2026-04-27", "site_ru": "Степной участок с редкими посадками Syringa vulgaris", "site_en": "steppe plot with sparse plantings of Syringa vulgaris", "group": "steppe plots", "fieldNumber": "2.12 пробы", "QBS": 51, "ratio_ctrl": 1.27, "taxa": 5, "mean_EMI": 10.2, "epi": 2, "hemi": 2, "eu": 1, "ul": 2, "ll": 2, "ls": 0, "us": 1, "ds": 0, "soil_taxa": 1, "class": "III", "lat": 49.768833, "lon": 73.122338}, {"label": "9", "eventID": "CAI2026-L007", "eventDate": "2026-04-27", "site_ru": "Партерный газон", "site_en": "parterre lawn", "group": "park and parterre lawns", "fieldNumber": "2.13 пробы", "QBS": 30, "ratio_ctrl": 0.75, "taxa": 4, "mean_EMI": 7.5, "epi": 3, "hemi": 1, "eu": 0, "ul": 3, "ll": 1, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "class": "IV", "lat": 49.769155, "lon": 73.122701}, {"label": "17", "eventID": "CAI2026-L008", "eventDate": "2026-04-27", "site_ru": "Смешанная аллея", "site_en": "mixed tree avenue", "group": "tree plantings (avenues, arboretum)", "fieldNumber": "2.14 пробы", "QBS": 148, "ratio_ctrl": 3.7, "taxa": 13, "mean_EMI": 11.4, "epi": 4, "hemi": 5, "eu": 4, "ul": 9, "ll": 0, "ls": 1, "us": 2, "ds": 1, "soil_taxa": 4, "class": "I", "lat": 49.769967, "lon": 73.123102}, {"label": "5", "eventID": "CAI2026-L009", "eventDate": "2026-04-27", "site_ru": "Парковый газон с групповыми посадками Acer negundo", "site_en": "park lawn with groups of planted Acer negundo", "group": "park and parterre lawns", "fieldNumber": "2.15 пробы", "QBS": 143, "ratio_ctrl": 3.58, "taxa": 13, "mean_EMI": 11.0, "epi": 5, "hemi": 4, "eu": 4, "ul": 8, "ll": 1, "ls": 0, "us": 2, "ds": 2, "soil_taxa": 4, "class": "I", "lat": 49.769578, "lon": 73.125603}, {"label": "6", "eventID": "CAI2026-L010", "eventDate": "2026-04-27", "site_ru": "Парковый газон с групповыми посадками Acer negundo и Ulmus pumila", "site_en": "park lawn with groups of planted Acer negundo and Ulmus pumila", "group": "park and parterre lawns", "fieldNumber": "2.16 пробы", "QBS": 24, "ratio_ctrl": 0.6, "taxa": 4, "mean_EMI": 6.0, "epi": 4, "hemi": 0, "eu": 0, "ul": 4, "ll": 0, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "class": "IV", "lat": 49.769298, "lon": 73.128087}, {"label": "8", "eventID": "CAI2026-L011", "eventDate": "2026-04-27", "site_ru": "Парковый газон с групповыми посадками Ulmus pumila и Betula pendula", "site_en": "park lawn with groups of planted Ulmus pumila and Betula pendula", "group": "park and parterre lawns", "fieldNumber": "2.17 пробы", "QBS": 87, "ratio_ctrl": 2.17, "taxa": 8, "mean_EMI": 10.9, "epi": 2, "hemi": 4, "eu": 2, "ul": 3, "ll": 3, "ls": 1, "us": 1, "ds": 0, "soil_taxa": 2, "class": "II", "lat": 49.766991, "lon": 73.129876}, {"label": "14", "eventID": "CAI2026-L012", "eventDate": "2026-04-27", "site_ru": "Аллея Syringa vulgaris", "site_en": "avenue of Syringa vulgaris", "group": "tree plantings (avenues, arboretum)", "fieldNumber": "2.18 пробы", "QBS": 125, "ratio_ctrl": 3.12, "taxa": 11, "mean_EMI": 11.4, "epi": 3, "hemi": 5, "eu": 3, "ul": 7, "ll": 1, "ls": 0, "us": 2, "ds": 1, "soil_taxa": 3, "class": "I", "lat": 49.768127, "lon": 73.123188}, {"label": "16", "eventID": "CAI2026-L013", "eventDate": "2026-04-27", "site_ru": "Междурядье Syringa vulgaris", "site_en": "inter-row space of Syringa vulgaris avenue", "group": "tree plantings (avenues, arboretum)", "fieldNumber": "2.19 пробы", "QBS": 165, "ratio_ctrl": 4.13, "taxa": 15, "mean_EMI": 11.0, "epi": 4, "hemi": 8, "eu": 3, "ul": 11, "ll": 1, "ls": 0, "us": 2, "ds": 1, "soil_taxa": 3, "class": "I", "lat": 49.768127, "lon": 73.123688}, {"label": "18", "eventID": "CAI2026-L014", "eventDate": "2026-04-27", "site_ru": "Компост", "site_en": "compost heap (leaf litter)", "group": "anthropogenic (compost, greenhouses, flower beds)", "fieldNumber": "листва", "QBS": 121, "ratio_ctrl": 3.02, "taxa": 13, "mean_EMI": 9.3, "epi": 7, "hemi": 5, "eu": 1, "ul": 10, "ll": 2, "ls": 0, "us": 0, "ds": 1, "soil_taxa": 1, "class": "II", "lat": 49.767732, "lon": 73.123763}, {"label": "12", "eventID": "CAI2026-L015", "eventDate": "2026-04-27", "site_ru": "Аллея Populus alba", "site_en": "tree avenue of Populus alba", "group": "tree plantings (avenues, arboretum)", "fieldNumber": "мох", "QBS": 130, "ratio_ctrl": 3.25, "taxa": 13, "mean_EMI": 10.0, "epi": 6, "hemi": 5, "eu": 2, "ul": 10, "ll": 1, "ls": 0, "us": 1, "ds": 1, "soil_taxa": 2, "class": "I", "lat": 49.771256, "lon": 73.125423}], "autumn": [{"label": "19a", "eventID": "CAI2026-L020", "eventDate": "2026-06-09", "site_ru": "Теплицы", "site_en": "greenhouse soil", "group": "anthropogenic (compost, greenhouses, flower beds)", "fieldNumber": "помидоры", "QBS": 34, "ratio_ctrl": 0.81, "taxa": 4, "mean_EMI": 8.5, "epi": 2, "hemi": 2, "eu": 0, "ul": 3, "ll": 1, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "class": "IV", "lat": 49.767644, "lon": 73.123007}, {"label": "19b", "eventID": "CAI2026-L022", "eventDate": "2026-06-09", "site_ru": "Теплицы", "site_en": "greenhouse soil", "group": "anthropogenic (compost, greenhouses, flower beds)", "fieldNumber": "перцы", "QBS": 16, "ratio_ctrl": 0.38, "taxa": 2, "mean_EMI": 8.0, "epi": 1, "hemi": 1, "eu": 0, "ul": 2, "ll": 0, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "class": "IV", "lat": 49.767644, "lon": 73.123507}, {"label": "19c", "eventID": "CAI2026-L023", "eventDate": "2026-06-09", "site_ru": "Теплицы", "site_en": "greenhouse soil", "group": "anthropogenic (compost, greenhouses, flower beds)", "fieldNumber": "огурцы", "QBS": 21, "ratio_ctrl": 0.5, "taxa": 2, "mean_EMI": 10.5, "epi": 0, "hemi": 2, "eu": 0, "ul": 2, "ll": 0, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "class": "IV", "lat": 49.767318, "lon": 73.123007}, {"label": "19d", "eventID": "CAI2026-L024", "eventDate": "2026-06-09", "site_ru": "Теплицы", "site_en": "greenhouse soil", "group": "anthropogenic (compost, greenhouses, flower beds)", "fieldNumber": "розы", "QBS": 40, "ratio_ctrl": 0.95, "taxa": 5, "mean_EMI": 8.0, "epi": 3, "hemi": 2, "eu": 0, "ul": 4, "ll": 1, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "class": "IV", "lat": 49.767318, "lon": 73.123507}, {"label": "13", "eventID": "CAI2026-L025", "eventDate": "2026-09-09", "site_ru": "Аллея Populus alba возле теплицы", "site_en": "tree avenue of Populus alba near greenhouse", "group": "tree plantings (avenues, arboretum)", "fieldNumber": "теплицы пробы 4-6", "QBS": 20, "ratio_ctrl": 0.48, "taxa": 3, "mean_EMI": 6.7, "epi": 2, "hemi": 1, "eu": 0, "ul": 2, "ll": 1, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "class": "IV", "lat": 49.76744, "lon": 73.122752}, {"label": "9", "eventID": "CAI2026-L027", "eventDate": "2026-09-09", "site_ru": "Партерный газон", "site_en": "parterre lawn", "group": "park and parterre lawns", "fieldNumber": "газон возле пустельги", "QBS": 51, "ratio_ctrl": 1.21, "taxa": 5, "mean_EMI": 10.2, "epi": 1, "hemi": 4, "eu": 0, "ul": 5, "ll": 0, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "class": "III", "lat": 49.769155, "lon": 73.122701}, {"label": "22", "eventID": "CAI2026-L030", "eventDate": "2026-09-22", "site_ru": "Цветник", "site_en": "flower bed", "group": "anthropogenic (compost, greenhouses, flower beds)", "fieldNumber": "газон 3 розы", "QBS": 47, "ratio_ctrl": 1.12, "taxa": 4, "mean_EMI": 11.8, "epi": 1, "hemi": 2, "eu": 1, "ul": 1, "ll": 1, "ls": 0, "us": 2, "ds": 0, "soil_taxa": 2, "class": "III", "lat": 49.770822, "lon": 73.1251}, {"label": "20", "eventID": "CAI2026-L033", "eventDate": "2026-09-22", "site_ru": "Цветник", "site_en": "flower bed", "group": "anthropogenic (compost, greenhouses, flower beds)", "fieldNumber": "газон 1", "QBS": 33, "ratio_ctrl": 0.79, "taxa": 3, "mean_EMI": 11.0, "epi": 1, "hemi": 1, "eu": 1, "ul": 2, "ll": 0, "ls": 0, "us": 1, "ds": 0, "soil_taxa": 1, "class": "IV", "lat": 49.767744, "lon": 73.122621}, {"label": "4", "eventID": "CAI2026-L034", "eventDate": "2026-10-28", "site_ru": "Степной участок с редкими смешанными посадками деревьев", "site_en": "steppe plot with sparse mixed tree plantings", "group": "steppe plots", "fieldNumber": "юго-восток", "QBS": 23, "ratio_ctrl": 0.55, "taxa": 2, "mean_EMI": 11.5, "epi": 0, "hemi": 2, "eu": 0, "ul": 2, "ll": 0, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "class": "IV", "lat": 49.767579, "lon": 73.121693}, {"label": "3", "eventID": "CAI2026-L035", "eventDate": "2026-09-17", "site_ru": "Степной участок с редкими смешанными посадками деревьев", "site_en": "steppe plot with sparse mixed tree plantings", "group": "steppe plots", "fieldNumber": "Степь 3 за университетом", "QBS": 16, "ratio_ctrl": 0.38, "taxa": 2, "mean_EMI": 8.0, "epi": 1, "hemi": 1, "eu": 0, "ul": 2, "ll": 0, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "class": "IV", "lat": 49.764389, "lon": 73.119389}, {"label": "11", "eventID": "CAI2026-L036", "eventDate": "2026-09-09", "site_ru": "Аллея Picea abies", "site_en": "tree avenue of Picea abies", "group": "tree plantings (avenues, arboretum)", "fieldNumber": "ели", "QBS": 14, "ratio_ctrl": 0.33, "taxa": 2, "mean_EMI": 7.0, "epi": 1, "hemi": 1, "eu": 0, "ul": 1, "ll": 1, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "class": "IV", "lat": 49.770956, "lon": 73.125165}, {"label": "21", "eventID": "CAI2026-L038", "eventDate": "2026-09-22", "site_ru": "Цветник", "site_en": "flower bed", "group": "anthropogenic (compost, greenhouses, flower beds)", "fieldNumber": "газон 2 возле главного", "QBS": 7, "ratio_ctrl": 0.17, "taxa": 1, "mean_EMI": 7.0, "epi": 1, "hemi": 0, "eu": 0, "ul": 0, "ll": 1, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "class": "IV", "lat": 49.769985, "lon": 73.1249}], "control": [{"label": "C2", "eventID": "CAI2026-L016", "eventDate": "2026-04-27", "site_ru": "Контроль: Уштобе (степь + лесополоса)", "site_en": "control site: steppe and shelterbelt (Ushtobe)", "group": "control (Ushtobe)", "fieldNumber": "Уштобе 1-3", "QBS": 31, "ratio_ctrl": null, "taxa": 4, "mean_EMI": 7.8, "epi": 3, "hemi": 1, "eu": 0, "ul": 4, "ll": 0, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "season": "spring", "lat": 49.75963, "lon": 73.24941}, {"label": "C1", "eventID": "CAI2026-L017", "eventDate": "2026-04-27", "site_ru": "Контроль: Уштобе (степь + лесополоса)", "site_en": "control site: steppe and shelterbelt (Ushtobe)", "group": "control (Ushtobe)", "fieldNumber": "Уштобе 4-6", "QBS": 40, "ratio_ctrl": null, "taxa": 4, "mean_EMI": 10.0, "epi": 2, "hemi": 1, "eu": 1, "ul": 3, "ll": 0, "ls": 0, "us": 1, "ds": 0, "soil_taxa": 1, "season": "spring", "lat": 49.75401, "lon": 73.26025}, {"label": "C3", "eventID": "CAI2026-L018", "eventDate": "2026-10-14", "site_ru": "Контроль: Уштобе (степь + лесополоса)", "site_en": "control site: steppe and shelterbelt (Ushtobe)", "group": "control (Ushtobe)", "fieldNumber": "Уштобе 14.10", "QBS": 42, "ratio_ctrl": null, "taxa": 4, "mean_EMI": 10.5, "epi": 2, "hemi": 1, "eu": 1, "ul": 3, "ll": 0, "ls": 0, "us": 1, "ds": 0, "soil_taxa": 1, "season": "autumn", "lat": 49.784547, "lon": 73.229419}, {"label": "C3", "eventID": "CAI2026-L019", "eventDate": "2026-10-23", "site_ru": "Контроль: Уштобе (степь + лесополоса)", "site_en": "control site: steppe and shelterbelt (Ushtobe)", "group": "control (Ushtobe)", "fieldNumber": "Уштобе 23.10", "QBS": 7, "ratio_ctrl": null, "taxa": 1, "mean_EMI": 7.0, "epi": 1, "hemi": 0, "eu": 0, "ul": 1, "ll": 0, "ls": 0, "us": 0, "ds": 0, "soil_taxa": 0, "season": "autumn", "lat": 49.784547, "lon": 73.229419}], "traps": [{"label": "1", "site_ru": "Степной участок напротив термотеплицы", "site_en": "steppe plot opposite the heated greenhouse", "lat": 49.767827, "lon": 73.124328, "n": 1, "qmean": 13.0, "qmax": 13, "dates": "2026-04-17/2026-04-24"}, {"label": "10", "site_ru": "Аллея Crataegus sanguinea", "site_en": "avenue of Crataegus sanguinea", "lat": 49.770224, "lon": 73.124213, "n": 1, "qmean": 10.0, "qmax": 10, "dates": "2026-04-02/2026-04-09"}, {"label": "11", "site_ru": "Аллея Picea abies", "site_en": "tree avenue of Picea abies", "lat": 49.770956, "lon": 73.125165, "n": 2, "qmean": 11.5, "qmax": 13, "dates": "2026-04-02/2026-04-09, 2026-04-17/2026-04-24"}, {"label": "12", "site_ru": "Аллея Populus alba", "site_en": "tree avenue of Populus alba", "lat": 49.771256, "lon": 73.125423, "n": 2, "qmean": 22.5, "qmax": 34, "dates": "2026-04-02/2026-04-09, 2026-04-06/2026-04-13"}, {"label": "13", "site_ru": "Аллея Populus alba возле теплицы", "site_en": "tree avenue of Populus alba near greenhouse", "lat": 49.76744, "lon": 73.122752, "n": 3, "qmean": 13.3, "qmax": 23, "dates": "2026-04-02/2026-04-09, 2026-04-17/2026-04-24"}, {"label": "15", "site_ru": "Дендрарий", "site_en": "arboretum", "lat": 49.768267, "lon": 73.121884, "n": 3, "qmean": 14.0, "qmax": 17, "dates": "2026-04-01/2026-04-30, 2026-04-06/2026-04-13, 2026-04-17/2026-04-24"}, {"label": "17", "site_ru": "Смешанная аллея", "site_en": "mixed tree avenue", "lat": 49.769967, "lon": 73.123102, "n": 2, "qmean": 8.5, "qmax": 11, "dates": "2026-04-02/2026-04-09, 2026-04-17/2026-04-24"}, {"label": "2", "site_ru": "Степной участок с редкими посадками Syringa vulgaris", "site_en": "steppe plot with sparse plantings of Syringa vulgaris", "lat": 49.768833, "lon": 73.122338, "n": 2, "qmean": 11.0, "qmax": 12, "dates": "2026-04-17/2026-04-24"}, {"label": "23", "site_ru": "Болото", "site_en": "marsh", "lat": 49.764763, "lon": 73.130428, "n": 5, "qmean": 7.0, "qmax": 7, "dates": "2026-04-20/2026-04-27"}, {"label": "4", "site_ru": "Степной участок с редкими смешанными посадками деревьев", "site_en": "steppe plot with sparse mixed tree plantings", "lat": 49.767579, "lon": 73.121693, "n": 4, "qmean": 9.5, "qmax": 12, "dates": "2026-04-02/2026-04-09, 2026-04-06/2026-04-10, 2026-04-06/2026-04-13, 2026-04-17/2026-04-24"}, {"label": "5", "site_ru": "Парковый газон с групповыми посадками Acer negundo", "site_en": "park lawn with groups of planted Acer negundo", "lat": 49.769578, "lon": 73.125603, "n": 3, "qmean": 9.7, "qmax": 16, "dates": "2026-04-06/2026-04-13, 2026-04-17/2026-04-24"}, {"label": "6", "site_ru": "Парковый газон с групповыми посадками Acer negundo и Ulmus pumila", "site_en": "park lawn with groups of planted Acer negundo and Ulmus pumila", "lat": 49.769298, "lon": 73.128087, "n": 2, "qmean": 5.0, "qmax": 6, "dates": "2026-04-02/2026-04-09, 2026-04-17/2026-04-24"}, {"label": "7", "site_ru": "Парковый газон с групповыми посадками Quercus robur", "site_en": "park lawn with groups of planted Quercus robur", "lat": 49.767883, "lon": 73.122689, "n": 1, "qmean": 12.0, "qmax": 12, "dates": "2026-04-17/2026-04-24"}, {"label": "8", "site_ru": "Парковый газон с групповыми посадками Ulmus pumila и Betula pendula", "site_en": "park lawn with groups of planted Ulmus pumila and Betula pendula", "lat": 49.766991, "lon": 73.129876, "n": 2, "qmean": 9.5, "qmax": 12, "dates": "2026-04-02/2026-04-09, 2026-04-17/2026-04-24"}, {"label": "9", "site_ru": "Партерный газон", "site_en": "parterre lawn", "lat": 49.769155, "lon": 73.122701, "n": 4, "qmean": 18.0, "qmax": 34, "dates": "2026-04-02/2026-04-09, 2026-04-06/2026-04-13"}]};
+const T = {
+ ru:{title:'Биологическое состояние почв кампуса по коллемболам',sub:'КарНИУ им. Е.А. Букетова, 2026 · подстилочные пробы и ловушки',
+   tabs:{cls:'Интегральный класс',qbs:'QBS-c',st:'Жизненные формы',aut:'Осень',trap:'Ловушки'},leg:'Легенда',tab:'Пробы',
+   campus:'Кампус',ctrl:'Контроль Уштобе',sat:'Снимок Esri',osm:'OpenStreetMap',
+   cls:{I:'I — подстилка и почвенный ярус развиты',II:'II — развитая подстилка, почвенный ярус беднее',III:'III — обеднённое сообщество',IV:'IV — на уровне степного контроля'},
+   st:{ul:'верхнеподстилочные',ll:'нижнеподстилочные',ls:'подстилочно-почвенные',us:'верхнепочвенные',ds:'глубокопочвенные'},
+   qbs:['≤ 40 — уровень контроля','41–80 — до 2× контроля','81–120 — в 2–3 раза выше','> 120 — более чем в 3 раза выше'],
+   qbsT:['QBS-c < 8','QBS-c 8–11.9','QBS-c 12–15.9','QBS-c ≥ 16'],qbsA:['≤ 42 — уровень контроля','43–84 — до 2× контроля','85–126 — в 2–3 раза выше','> 126 — более чем в 3 раза выше'],
+   notes:{cls:'Подстилочные пробы 27.04.2026 (3 пробы на участок объединены). Класс: QBS-c относительно степного контроля Уштобе (31 и 40) и число почвенных форм по Стебаевой.',
+     qbs:'Размер и цвет кружка — QBS-c пробы (сумма EMI всех таксонов). Контроль 27.04: 31 и 40.',
+     st:'Доля таксонов по жизненным формам С.К. Стебаевой. Тёмные секторы — почвенные формы.',
+     aut:'Пробы июня–октября. Классы от осеннего контроля (14.10 и 23.10: QBS-c 42 и 7). С весной напрямую не сравнивать.',
+     trap:'Почвенные ловушки (апрель): средний QBS-c на ловушку, своя шкала. В контроле ловушки не ставились, поэтому со степным контролем и с подстилочными пробами не сравниваются. Показывают активность на поверхности, а не состояние почвы.'},
+   th:['№','Участок','QBS-c','Такс.','Почв.','Кл.'],tabnote:'Нажмите строку, чтобы найти точку на карте.',
+   pop:{date:'Дата',qbs:'QBS-c',ratio:'× контроля',taxa:'Таксонов',emi:'Средний EMI',emiF:'EMI: эпиг./гемиэд./эуэд.',st:'Стебаева: в.подст./н.подст./подст.-почв./в.почв./гл.почв.',soil:'Почвенных форм',cls:'Класс',n:'Ловушек',qm:'QBS-c, среднее',qx:'QBS-c, макс.'},
+   foot:'© В.С. Абукенова, Ж.Ж. Блялова, Е.О. Шишкина, КарНИУ им. академика Е.А. Букетова, 2026. Внутренний грант № 35-ВГ-26. Данные — CC BY 4.0. Цитировать: doi:10.5281/zenodo.24933797. Контакты: abu-veronika@yandex.ru, blyalovaz@inbox.ru. Номера точек — как в Table 1. Совпадающие точки (15a/15b, 14/16, 19a–d) разведены на ~18 м. Данные: GBIF, doi:10.15468/rse9zq (версия 17). Подложка: Esri, Maxar, Earthstar Geographics; © OpenStreetMap.'},
+ en:{title:'Biological condition of campus soils based on Collembola',sub:'Buketov University, Karaganda, 2026 · litter samples and pitfall traps',
+   tabs:{cls:'Integrated class',qbs:'QBS-c',st:'Life forms',aut:'Autumn',trap:'Traps'},leg:'Legend',tab:'Samples',
+   campus:'Campus',ctrl:'Ushtobe control',sat:'Esri imagery',osm:'OpenStreetMap',
+   cls:{I:'I — litter and soil layer well developed',II:'II — developed litter, poorer soil layer',III:'III — impoverished community',IV:'IV — at steppe control level'},
+   st:{ul:'upper-litter',ll:'lower-litter',ls:'litter-soil',us:'upper-soil',ds:'deep-soil'},
+   qbs:['≤ 40 — control level','41–80 — up to 2× control','81–120 — 2–3× control','> 120 — more than 3× control'],
+   qbsA:['≤ 42 — control level','43–84 — up to 2× control','85–126 — 2–3× control','> 126 — more than 3× control'],
+   notes:{cls:'Litter samples, 27 April 2026 (3 samples per plot pooled). Class combines QBS-c relative to the Ushtobe steppe control (31 and 40) and the number of soil-dwelling life forms (Stebaeva).',
+     qbs:'Marker size and colour show the QBS-c of each sample (sum of EMI of all taxa). Control on 27 April: 31 and 40.',
+     st:'Proportion of taxa by life form (S.K. Stebaeva). Dark sectors are soil-dwelling forms.',
+     aut:'June–October samples. Classes relative to the autumn control (14 and 23 Oct: QBS-c 42 and 7). Not directly comparable with spring.',
+     trap:'Pitfall traps (April): mean QBS-c per trap, own scale. No traps were set at the control site, so values are not compared with the steppe control or with litter samples. They reflect surface activity, not soil condition.'},
+   th:['No.','Site','QBS-c','Taxa','Soil','Cl.'],tabnote:'Click a row to find the point on the map.',
+   pop:{date:'Date',qbs:'QBS-c',ratio:'× control',taxa:'Taxa',emi:'Mean EMI',emiF:'EMI: epig./hemied./eued.',st:'Stebaeva: up.litter/low.litter/litter-soil/up.soil/deep soil',soil:'Soil-dwelling forms',cls:'Class',n:'Traps',qm:'QBS-c, mean',qx:'QBS-c, max'},
+   foot:'© V.S. Abukenova, Zh.Zh. Blyalova, E.O. Shishkina, Buketov University, 2026. Internal grant No. 35-ВГ-26. Data — CC BY 4.0. Cite: doi:10.5281/zenodo.24933797. Contacts: abu-veronika@yandex.ru, blyalovaz@inbox.ru. Site numbers as in Table 1. Coincident points (15a/15b, 14/16, 19a–d) offset by ~18 m. Data: GBIF, doi:10.15468/rse9zq (version 17). Basemap: Esri, Maxar, Earthstar Geographics; © OpenStreetMap.'}
+};
+const CLS = {I:'#1a9850',II:'#91cf60',III:'#fee08b',IV:'#d73027'};
+const QC = ['#d6604d','#fddbc7','#92c5de','#2166ac'];
+const qcolT=q=> q<8?QC[0]:q<12?QC[1]:q<16?QC[2]:QC[3];
+const STC = {ul:'#f6d743',ll:'#f08c1e',ls:'#c2491b',us:'#7a2d12',ds:'#1f0f08'};
+let lang='ru', mode='cls';
+try{ const q=new URLSearchParams(location.search).get('lang'); const s=q||localStorage.getItem('cai-lang'); if(s==='en'||s==='ru') lang=s; }catch(e){}
+
+const map = L.map('map',{zoomControl:true}).setView([49.7685,73.1245],16);
+const sat = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:17,maxZoom:20,attribution:'Esri, Maxar, Earthstar Geographics'}).addTo(map);
+const osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+const layersCtl = L.control.layers(null,null,{position:'topleft'}).addTo(map);
+L.control.scale({imperial:false}).addTo(map);
+let group = L.layerGroup().addTo(map), ctrlGroup = L.layerGroup().addTo(map), markers={};
+
+const qcol=(q,M)=> q<=M?QC[0]:q<=2*M?QC[1]:q<=3*M?QC[2]:QC[3];
+const name=d=> lang==='ru'? d.site_ru : d.site_en;
+function pieSVG(d,r){
+  const keys=['ul','ll','ls','us','ds']; const tot=keys.reduce((a,k)=>a+(d[k]||0),0)||1;
+  let a0=-Math.PI/2, s='';
+  keys.forEach(k=>{ const v=d[k]||0; if(!v) return; const a1=a0+2*Math.PI*v/tot;
+    if(v===tot){ s+=`<circle cx="${r}" cy="${r}" r="${r-1}" fill="${STC[k]}" stroke="#fff" stroke-width="1"/>`; }
+    else { const x0=r+(r-1)*Math.cos(a0), y0=r+(r-1)*Math.sin(a0), x1=r+(r-1)*Math.cos(a1), y1=r+(r-1)*Math.sin(a1);
+      s+=`<path d="M${r},${r} L${x0},${y0} A${r-1},${r-1} 0 ${a1-a0>Math.PI?1:0} 1 ${x1},${y1} Z" fill="${STC[k]}" stroke="#fff" stroke-width="1"/>`; }
+    a0=a1; });
+  return `<svg width="${2*r}" height="${2*r}" viewBox="0 0 ${2*r} ${2*r}">${s}</svg>`;
+}
+function circleIcon(fill,size,label){
+  return L.divIcon({className:'',iconSize:[size,size],iconAnchor:[size/2,size/2],
+    html:`<div class="mk" style="width:${size}px;height:${size}px;border-radius:50%;background:${fill};border:1.5px solid #222;opacity:.85"></div><div class="lab" style="position:absolute;left:${size-2}px;top:-8px">${label}</div>`});
+}
+function popup(d,kind){
+  const p=T[lang].pop; const row=(k,v)=>v===undefined||v===null?'':`<dt>${k}</dt><dd>${v}</dd>`;
+  if(kind==='trap') return `<div class="pop"><h3>${d.label}. ${name(d)}</h3><div class="meta">${d.dates}</div><dl>${row(p.n,d.n)}${row(p.qm,d.qmean)}${row(p.qx,d.qmax)}</dl></div>`;
+  return `<div class="pop"><h3>${d.label}. ${name(d)}</h3><div class="meta">${d.eventID} · ${lang==='en'?(d.fieldNumber||'').replace(/ ?пробы| ?ловушки/g,''):(d.fieldNumber||'')}</div><dl>
+   ${row(p.date,d.eventDate)}${row(p.qbs,d.QBS)}${row(p.ratio,d.ratio_ctrl)}${row(p.taxa,d.taxa)}${row(p.emi,d.mean_EMI)}
+   ${row(p.emiF,`${d.epi}/${d.hemi}/${d.eu}`)}${row(p.st,`${d.ul}/${d.ll}/${d.ls}/${d.us}/${d.ds}`)}${row(p.soil,d.soil_taxa)}${d.class?row(p.cls,d.class):''}</dl></div>`;
+}
+function draw(){
+  group.clearLayers(); markers={};
+  let rows=[], src;
+  if(mode==='trap'){ src=DATA.traps;
+    src.forEach(d=>{ const s=10+d.qmean*0.6;
+      const m=L.marker([d.lat,d.lon],{icon:circleIcon(qcolT(d.qmean),s,d.label),zIndexOffset:Math.round(1000-d.qmean*20)}).bindPopup(popup(d,'trap')).addTo(group); markers[d.label]=m;
+      rows.push([d.label,name(d),d.qmean,d.n,'','']); });
+  } else {
+    src = mode==='aut'? DATA.autumn : DATA.spring; const M = mode==='aut'?42:40;
+    src.forEach(d=>{ let icon;
+      if(mode==='st'){ const r=13; icon=L.divIcon({className:'',iconSize:[2*r,2*r],iconAnchor:[r,r],html:pieSVG(d,r)+`<div class="lab" style="position:absolute;left:${2*r-4}px;top:-8px">${d.label}</div>`}); }
+      else if(mode==='qbs'){ const s=10+Math.sqrt(d.QBS)*1.6; icon=circleIcon(qcol(d.QBS,M),s,d.label); }
+      else icon=circleIcon(CLS[d.class],22,d.label);
+      markers[d.label]=L.marker([d.lat,d.lon],{icon,zIndexOffset:Math.round(1000-(mode==='qbs'?d.QBS:0)*5)}).bindPopup(popup(d)).addTo(group);
+      rows.push([d.label,name(d),d.QBS,d.taxa,d.soil_taxa,d.class]); });
+    rows.sort((a,b)=>b[2]-a[2]);
+  }
+  ctrlGroup.clearLayers();
+  DATA.control.filter(d=> mode==='trap'? false : mode==='aut'? d.season==='autumn' : d.season==='spring').forEach(d=>{
+    L.marker([d.lat,d.lon],{icon:circleIcon('#bdbdbd',16,'C')}).bindPopup(popup(d)).addTo(ctrlGroup); });
+  // table
+  const th=T[lang].th; const isTrap=mode==='trap';
+  const head=isTrap? [th[0],th[1],T[lang].pop.qm,T[lang].pop.n] : th;
+  let h='<thead><tr>'+head.map((x,i)=>`<th class="${i>1?'n':''}">${x}</th>`).join('')+'</tr></thead><tbody>';
+  rows.forEach(r=>{ const c=r[5]?`<span class="pill" style="background:${CLS[r[5]]}">${r[5]}</span>`:'';
+    h+=`<tr class="site" data-k="${r[0]}"><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td>`+(isTrap?'':`<td class="n">${r[4]}</td><td class="n">${c}</td>`)+'</tr>'; });
+  document.getElementById('tbl').innerHTML=h+'</tbody>';
+  document.querySelectorAll('tr.site').forEach(tr=>tr.onclick=()=>{ const m=markers[tr.dataset.k]; if(m){ map.setView(m.getLatLng(),18); m.openPopup(); } });
+  legend();
+}
+function legend(){
+  const t=T[lang]; let h='';
+  if(mode==='cls'||mode==='aut') Object.keys(CLS).forEach(k=>h+=`<div class="lg"><span class="sw" style="background:${CLS[k]}"></span>${t.cls[k]}</div>`);
+  if(mode==='trap') t.qbsT.forEach((x,i)=>h+=`<div class="lg"><span class="sw" style="background:${QC[i]}"></span>${x}</div>`);
+  if(mode==='qbs') t.qbs.forEach((x,i)=>h+=`<div class="lg"><span class="sw" style="background:${QC[i]}"></span>${x}</div>`);
+  if(mode==='st') Object.keys(STC).forEach(k=>h+=`<div class="lg"><span class="sw sq" style="background:${STC[k]}"></span>${t.st[k]}</div>`);
+  if(mode!=='trap') h+=`<div class="lg"><span class="sw" style="background:#bdbdbd"></span>${t.ctrl}</div>`;
+  document.getElementById('legend').innerHTML=h;
+  document.getElementById('layer-note').textContent=t.notes[mode];
+}
+function texts(){
+  const t=T[lang]; document.documentElement.lang=lang;
+  document.getElementById('back-t').textContent= lang==='ru'?'← CollembolaAI · точки сбора':'← CollembolaAI · sampling points';
+  document.getElementById('back').href='index.html?lang='+lang;
+  document.getElementById('t-title').innerHTML=`${t.title}<small>${t.sub}</small>`;
+  document.getElementById('t-leg').textContent=t.leg; document.getElementById('t-tab').textContent=t.tab;
+  document.getElementById('t-tabnote').textContent=t.tabnote; document.getElementById('t-foot').textContent=t.foot;
+  document.getElementById('go-campus').textContent='⌖ '+t.campus; document.getElementById('go-ctrl').textContent='⌖ '+t.ctrl;
+  const tabs=document.getElementById('tabs'); tabs.innerHTML='';
+  Object.entries(t.tabs).forEach(([k,v])=>{ const b=document.createElement('button'); b.id='tab-'+k; b.textContent=v; b.setAttribute('aria-pressed',k===mode); b.onclick=()=>{mode=k; texts(); draw();}; tabs.appendChild(b); });
+  document.getElementById('lang-ru').setAttribute('aria-pressed',lang==='ru'); document.getElementById('lang-en').setAttribute('aria-pressed',lang==='en');
+  layersCtl.remove(); layersCtl._layers=[];
+  window.lc && window.lc.remove(); window.lc=L.control.layers({[t.sat]:sat,[t.osm]:osm},null,{position:'topleft'}).addTo(map);
+}
+document.querySelectorAll('#go-campus,#go-ctrl').forEach(b=>b.className='');
+['go-campus','go-ctrl'].forEach(id=>{ const b=document.getElementById(id); b.style.cssText='font:600 12px var(--f-body);border:1px solid var(--line);background:var(--chip);color:var(--fg);padding:6px 10px;border-radius:999px;cursor:pointer'; });
+document.getElementById('go-campus').onclick=()=>map.fitBounds(L.latLngBounds(DATA.spring.map(d=>[d.lat,d.lon])).pad(0.15));
+document.getElementById('go-ctrl').onclick=()=>map.fitBounds(L.latLngBounds(DATA.control.map(d=>[d.lat,d.lon])).pad(0.3));
+document.getElementById('lang-ru').onclick=()=>{lang='ru';try{localStorage.setItem('cai-lang',lang)}catch(e){};texts();draw();};
+document.getElementById('lang-en').onclick=()=>{lang='en';try{localStorage.setItem('cai-lang',lang)}catch(e){};texts();draw();};
+texts(); draw(); map.fitBounds(L.latLngBounds(DATA.spring.map(d=>[d.lat,d.lon])).pad(0.15));
+</script>
+</body>
+</html>
