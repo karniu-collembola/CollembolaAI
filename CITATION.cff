@@ -1,0 +1,29 @@
+cff-version: 1.2.0
+message: "If you use this website or its maps, please cite it as below."
+title: "CollembolaAI: interactive map of Collembola sampling sites and biological soil condition on the campus of Buketov University (Karaganda, Kazakhstan), 2026"
+type: software
+authors:
+  - family-names: Abukenova
+    given-names: Veronika
+    orcid: "https://orcid.org/0000-0002-8096-0698"
+    email: abu-veronika@yandex.ru
+    affiliation: "Karaganda National Research University named after academician Ye.A. Buketov"
+  - family-names: Blyalova
+    given-names: Zhanerke
+    orcid: "https://orcid.org/0009-0007-9438-5413"
+    email: blyalovaz@inbox.ru
+    affiliation: "Karaganda National Research University named after academician Ye.A. Buketov"
+  - family-names: Shishkina
+    given-names: Eva
+    affiliation: "Karaganda National Research University named after academician Ye.A. Buketov"
+version: "1.0"
+date-released: "2026-12-07"
+license: CC-BY-4.0
+url: "https://karniu-collembola.github.io/CollembolaAI/"
+repository-code: "https://github.com/karniu-collembola/CollembolaAI"
+keywords:
+  - Collembola
+  - soil biological quality
+  - QBS-c
+  - urban soils
+  - Kazakhstan

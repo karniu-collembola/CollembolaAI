@@ -1,0 +1,61 @@
+{
+  "title": "CollembolaAI: interactive map of Collembola sampling sites and biological soil condition on the campus of Buketov University (Karaganda, Kazakhstan), 2026",
+  "upload_type": "software",
+  "description": "<p>Bilingual (Russian/English) website of the project “CollembolaAI: digital monitoring of university campus biodiversity based on the Nature-Based Solutions concept”. It contains an interactive map of Collembola sampling sites (habitat photographs, sampling events and taxon lists) and a map of biological soil condition of the campus based on the QBS-c index, life forms after S.K. Stebaeva and pitfall-trap data. Data correspond to version 17 of the GBIF dataset doi:10.15468/rse9zq.</p><p>Live site: https://karniu-collembola.github.io/CollembolaAI/</p><p>Supported by the internal grant of Karaganda National Research University named after academician Ye.A. Buketov No. 35-ВГ-26.</p>",
+  "creators": [
+    {
+      "name": "Abukenova, Veronika",
+      "affiliation": "Karaganda National Research University named after academician Ye.A. Buketov",
+      "orcid": "0000-0002-8096-0698"
+    },
+    {
+      "name": "Blyalova, Zhanerke",
+      "affiliation": "Karaganda National Research University named after academician Ye.A. Buketov",
+      "orcid": "0009-0007-9438-5413"
+    },
+    {
+      "name": "Shishkina, Eva",
+      "affiliation": "Karaganda National Research University named after academician Ye.A. Buketov"
+    }
+  ],
+  "license": "cc-by-4.0",
+  "keywords": [
+    "Collembola",
+    "springtails",
+    "soil biological quality",
+    "QBS-c",
+    "urban soils",
+    "university campus",
+    "Nature-Based Solutions",
+    "Karaganda",
+    "Kazakhstan",
+    "interactive map"
+  ],
+  "language": "rus",
+  "related_identifiers": [
+    {
+      "identifier": "10.15468/rse9zq",
+      "relation": "isDerivedFrom",
+      "scheme": "doi",
+      "resource_type": "dataset"
+    },
+    {
+      "identifier": "10.5281/zenodo.24052429",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "image"
+    },
+    {
+      "identifier": "10.5281/zenodo.23695717",
+      "relation": "references",
+      "scheme": "doi",
+      "resource_type": "image"
+    },
+    {
+      "identifier": "https://karniu-collembola.github.io/CollembolaAI/",
+      "relation": "isIdenticalTo",
+      "scheme": "url"
+    }
+  ],
+  "notes": "Internal grant of Karaganda National Research University named after academician Ye.A. Buketov No. 35-ВГ-26. Contacts: abu-veronika@yandex.ru, blyalovaz@inbox.ru."
+}

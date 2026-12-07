@@ -6,7 +6,7 @@
 1. Создайте репозиторий `CollembolaAI` (Public).
 2. Add file → Upload files → перетащите ВСЁ содержимое этой папки (index.html, soils.html, data.js, папки img, vouchers, leaflet) → Commit changes.
 3. Settings → Pages → Source: Deploy from a branch → Branch: `main`, папка `/ (root)` → Save.
-4. Через 1–2 минуты сайт откроется по адресу `https://<ваш-логин>.github.io/CollembolaAI/`.
+4. Через 1–2 минуты сайт откроется по адресу `https://karniu-collembola.github.io/CollembolaAI/`.
 
 ## Страницы
 - `index.html` — точки сбора, пробы, фото площадок, коллекция (RU/EN).
