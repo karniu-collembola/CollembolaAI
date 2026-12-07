@@ -39,7 +39,7 @@ aside h2{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
 table{border-collapse:collapse;width:100%;font-size:12px}
 th,td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
-td.n,th.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+td.n,th.n{text-align:right;white-space:nowrap;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
 tr.site{cursor:pointer} tr.site:hover{background:var(--chip)}
 .pill{display:inline-block;min-width:22px;text-align:center;font:600 11px var(--f-mono);padding:1px 5px;border-radius:999px;border:1px solid #333;color:#111}
 .tbl{overflow-x:auto}
@@ -48,7 +48,7 @@ tr.site{cursor:pointer} tr.site:hover{background:var(--chip)}
 .pop .meta{color:#5d6a62;font-size:12px;margin-bottom:6px}
 .pop dl{display:grid;grid-template-columns:auto auto;gap:2px 12px;margin:0}
 .pop dt{color:#5d6a62} .pop dd{margin:0;font-family:var(--f-mono);text-align:right}
-.lab{font:700 11px var(--f-body);color:#000;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap}
+.lab{font:700 10px var(--f-body);color:#000;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 2px #fff;white-space:nowrap}
 .mk{display:flex;align-items:center;justify-content:center}
 @media (max-width:820px){ main{grid-template-columns:1fr;grid-template-rows:60vh auto} aside{border-left:0;border-top:1px solid var(--line)} }
 @media (prefers-reduced-motion: reduce){ *{transition:none!important} }
@@ -82,12 +82,12 @@ const T = {
    cls:{I:'I — подстилка и почвенный ярус развиты',II:'II — развитая подстилка, почвенный ярус беднее',III:'III — обеднённое сообщество',IV:'IV — на уровне степного контроля'},
    st:{ul:'верхнеподстилочные',ll:'нижнеподстилочные',ls:'подстилочно-почвенные',us:'верхнепочвенные',ds:'глубокопочвенные'},
    qbs:['≤ 40 — уровень контроля','41–80 — до 2× контроля','81–120 — в 2–3 раза выше','> 120 — более чем в 3 раза выше'],
-   qbsA:['≤ 42 — уровень контроля','43–84 — до 2× контроля','85–126 — в 2–3 раза выше','> 126 — более чем в 3 раза выше'],
+   qbsT:['QBS-c < 8','QBS-c 8–11.9','QBS-c 12–15.9','QBS-c ≥ 16'],qbsA:['≤ 42 — уровень контроля','43–84 — до 2× контроля','85–126 — в 2–3 раза выше','> 126 — более чем в 3 раза выше'],
    notes:{cls:'Подстилочные пробы 27.04.2026 (3 пробы на участок объединены). Класс: QBS-c относительно степного контроля Уштобе (31 и 40) и число почвенных форм по Стебаевой.',
      qbs:'Размер и цвет кружка — QBS-c пробы (сумма EMI всех таксонов). Контроль 27.04: 31 и 40.',
      st:'Доля таксонов по жизненным формам С.К. Стебаевой. Тёмные секторы — почвенные формы.',
      aut:'Пробы июня–октября. Классы от осеннего контроля (14.10 и 23.10: QBS-c 42 и 7). С весной напрямую не сравнивать.',
-     trap:'Почвенные ловушки (апрель): средний QBS-c на ловушку. Показывают активность на поверхности, а не состояние почвы.'},
+     trap:'Почвенные ловушки (апрель): средний QBS-c на ловушку, своя шкала. В контроле ловушки не ставились, поэтому со степным контролем и с подстилочными пробами не сравниваются. Показывают активность на поверхности, а не состояние почвы.'},
    th:['№','Участок','QBS-c','Такс.','Почв.','Кл.'],tabnote:'Нажмите строку, чтобы найти точку на карте.',
    pop:{date:'Дата',qbs:'QBS-c',ratio:'× контроля',taxa:'Таксонов',emi:'Средний EMI',emiF:'EMI: эпиг./гемиэд./эуэд.',st:'Стебаева: в.подст./н.подст./подст.-почв./в.почв./гл.почв.',soil:'Почвенных форм',cls:'Класс',n:'Ловушек',qm:'QBS-c, среднее',qx:'QBS-c, макс.'},
    foot:'Номера точек — как в Table 1. Совпадающие точки (15a/15b, 14/16, 19a–d) разведены на ~18 м. Данные: GBIF, doi:10.15468/rse9zq (версия 17). Подложка: Esri, Maxar, Earthstar Geographics; © OpenStreetMap.'},
@@ -102,14 +102,15 @@ const T = {
      qbs:'Marker size and colour show the QBS-c of each sample (sum of EMI of all taxa). Control on 27 April: 31 and 40.',
      st:'Proportion of taxa by life form (S.K. Stebaeva). Dark sectors are soil-dwelling forms.',
      aut:'June–October samples. Classes relative to the autumn control (14 and 23 Oct: QBS-c 42 and 7). Not directly comparable with spring.',
-     trap:'Pitfall traps (April): mean QBS-c per trap. They reflect surface activity, not soil condition.'},
+     trap:'Pitfall traps (April): mean QBS-c per trap, own scale. No traps were set at the control site, so values are not compared with the steppe control or with litter samples. They reflect surface activity, not soil condition.'},
    th:['No.','Site','QBS-c','Taxa','Soil','Cl.'],tabnote:'Click a row to find the point on the map.',
    pop:{date:'Date',qbs:'QBS-c',ratio:'× control',taxa:'Taxa',emi:'Mean EMI',emiF:'EMI: epig./hemied./eued.',st:'Stebaeva: up.litter/low.litter/litter-soil/up.soil/deep soil',soil:'Soil-dwelling forms',cls:'Class',n:'Traps',qm:'QBS-c, mean',qx:'QBS-c, max'},
    foot:'Site numbers as in Table 1. Coincident points (15a/15b, 14/16, 19a–d) offset by ~18 m. Data: GBIF, doi:10.15468/rse9zq (version 17). Basemap: Esri, Maxar, Earthstar Geographics; © OpenStreetMap.'}
 };
 const CLS = {I:'#1a9850',II:'#91cf60',III:'#fee08b',IV:'#d73027'};
 const QC = ['#d6604d','#fddbc7','#92c5de','#2166ac'];
-const STC = {ul:'#e6c84f',ll:'#b8913a',ls:'#8c6d31',us:'#5a4220',ds:'#2a1c0c'};
+const qcolT=q=> q<8?QC[0]:q<12?QC[1]:q<16?QC[2]:QC[3];
+const STC = {ul:'#f6d743',ll:'#f08c1e',ls:'#c2491b',us:'#7a2d12',ds:'#1f0f08'};
 let lang='ru', mode='cls';
 try{ const q=new URLSearchParams(location.search).get('lang'); const s=q||localStorage.getItem('cai-lang'); if(s==='en'||s==='ru') lang=s; }catch(e){}
 
@@ -134,7 +135,7 @@ function pieSVG(d,r){
 }
 function circleIcon(fill,size,label){
   return L.divIcon({className:'',iconSize:[size,size],iconAnchor:[size/2,size/2],
-    html:`<div class="mk" style="width:${size}px;height:${size}px;border-radius:50%;background:${fill};border:1.5px solid #222"></div><div class="lab" style="position:absolute;left:${size-2}px;top:-8px">${label}</div>`});
+    html:`<div class="mk" style="width:${size}px;height:${size}px;border-radius:50%;background:${fill};border:1.5px solid #222;opacity:.85"></div><div class="lab" style="position:absolute;left:${size-2}px;top:-8px">${label}</div>`});
 }
 function popup(d,kind){
   const p=T[lang].pop; const row=(k,v)=>v===undefined||v===null?'':`<dt>${k}</dt><dd>${v}</dd>`;
@@ -148,20 +149,20 @@ function draw(){
   let rows=[], src;
   if(mode==='trap'){ src=DATA.traps;
     src.forEach(d=>{ const s=10+d.qmean*0.6;
-      const m=L.marker([d.lat,d.lon],{icon:circleIcon(qcol(d.qmean,40),s,d.label)}).bindPopup(popup(d,'trap')).addTo(group); markers[d.label]=m;
+      const m=L.marker([d.lat,d.lon],{icon:circleIcon(qcolT(d.qmean),s,d.label),zIndexOffset:Math.round(1000-d.qmean*20)}).bindPopup(popup(d,'trap')).addTo(group); markers[d.label]=m;
       rows.push([d.label,name(d),d.qmean,d.n,'','']); });
   } else {
     src = mode==='aut'? DATA.autumn : DATA.spring; const M = mode==='aut'?42:40;
     src.forEach(d=>{ let icon;
       if(mode==='st'){ const r=13; icon=L.divIcon({className:'',iconSize:[2*r,2*r],iconAnchor:[r,r],html:pieSVG(d,r)+`<div class="lab" style="position:absolute;left:${2*r-4}px;top:-8px">${d.label}</div>`}); }
-      else if(mode==='qbs'){ const s=10+d.QBS/7; icon=circleIcon(qcol(d.QBS,M),s,d.label); }
+      else if(mode==='qbs'){ const s=10+Math.sqrt(d.QBS)*1.6; icon=circleIcon(qcol(d.QBS,M),s,d.label); }
       else icon=circleIcon(CLS[d.class],22,d.label);
-      markers[d.label]=L.marker([d.lat,d.lon],{icon}).bindPopup(popup(d)).addTo(group);
+      markers[d.label]=L.marker([d.lat,d.lon],{icon,zIndexOffset:Math.round(1000-(mode==='qbs'?d.QBS:0)*5)}).bindPopup(popup(d)).addTo(group);
       rows.push([d.label,name(d),d.QBS,d.taxa,d.soil_taxa,d.class]); });
     rows.sort((a,b)=>b[2]-a[2]);
   }
   ctrlGroup.clearLayers();
-  DATA.control.filter(d=> mode==='aut'? d.season==='autumn' : d.season==='spring').forEach(d=>{
+  DATA.control.filter(d=> mode==='trap'? false : mode==='aut'? d.season==='autumn' : d.season==='spring').forEach(d=>{
     L.marker([d.lat,d.lon],{icon:circleIcon('#bdbdbd',16,'C')}).bindPopup(popup(d)).addTo(ctrlGroup); });
   // table
   const th=T[lang].th; const isTrap=mode==='trap';
@@ -176,9 +177,10 @@ function draw(){
 function legend(){
   const t=T[lang]; let h='';
   if(mode==='cls'||mode==='aut') Object.keys(CLS).forEach(k=>h+=`<div class="lg"><span class="sw" style="background:${CLS[k]}"></span>${t.cls[k]}</div>`);
-  if(mode==='qbs'||mode==='trap') t.qbs.forEach((x,i)=>h+=`<div class="lg"><span class="sw" style="background:${QC[i]}"></span>${x}</div>`);
+  if(mode==='trap') t.qbsT.forEach((x,i)=>h+=`<div class="lg"><span class="sw" style="background:${QC[i]}"></span>${x}</div>`);
+  if(mode==='qbs') t.qbs.forEach((x,i)=>h+=`<div class="lg"><span class="sw" style="background:${QC[i]}"></span>${x}</div>`);
   if(mode==='st') Object.keys(STC).forEach(k=>h+=`<div class="lg"><span class="sw sq" style="background:${STC[k]}"></span>${t.st[k]}</div>`);
-  h+=`<div class="lg"><span class="sw" style="background:#bdbdbd"></span>${t.ctrl}</div>`;
+  if(mode!=='trap') h+=`<div class="lg"><span class="sw" style="background:#bdbdbd"></span>${t.ctrl}</div>`;
   document.getElementById('legend').innerHTML=h;
   document.getElementById('layer-note').textContent=t.notes[mode];
 }

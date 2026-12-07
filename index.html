@@ -172,7 +172,7 @@ ru:{sub:'Почвенные коллемболы и биологическое �
  dataT:'Данные и цитирование',data:'Все данные открыты по лицензии CC BY 4.0. При использовании ссылайтесь на набор данных:',
  dataNote:'Определения проверены М.Б. Потаповым (МПГУ, Москва). Подложка карты: Esri, Maxar, Earthstar Geographics; © участники OpenStreetMap.',
  foot:'<b>© В.С. Абукенова, Ж.Ж. Блялова, Е.О. Шишкина, 2026</b> · кафедра зоологии, НАО «Карагандинский национальный исследовательский университет имени академика Е.А. Букетова».<br>Проект «CollembolaAI: цифровой мониторинг биоразнообразия университетского кампуса на основе концепции Nature-Based Solutions», внутренний грант № 35-ВГ-26. Данные и изображения — CC BY 4.0.',
- st:['площадок','событий отбора','особей учтено','таксонов и морфотипов','семейств','микропрепаратов в коллекции'],allM:'Все месяцы',
+ st:['типа местообитаний','событий отбора','особей учтено','таксонов и морфотипов','семейств','микропрепаратов в коллекции'],allM:'Все месяцы',
  th:['Дата','Метод','Особей','Таксонов','QBS-c','Класс'],lit:'проба',trap:'ловушка',none:'Нет проб по выбранным фильтрам',plus:'«+» — в части проб особей было слишком много для подсчёта.',
  tx:'таксонов',many:'много, не учитывались',sat:'Спутниковый снимок участка (Esri World Imagery)'},
 en:{sub:'Soil springtails and biological soil quality on the campus of Buketov University, Karaganda · 2026',nav1:'Sampling points',nav2:'Soil condition map',gbif:'Data on GBIF',zmic:'Micrographs · Zenodo',zph:'Site photos · Zenodo',
@@ -188,7 +188,7 @@ en:{sub:'Soil springtails and biological soil quality on the campus of Buketov U
  dataT:'Data and citation',data:'All data are open under the CC BY 4.0 licence. Please cite the dataset:',
  dataNote:'Identifications verified by M.B. Potapov (Moscow Pedagogical State University). Basemap: Esri, Maxar, Earthstar Geographics; © OpenStreetMap contributors.',
  foot:'<b>© V.S. Abukenova, Zh.Zh. Blyalova, E.O. Shishkina, 2026</b> · Department of Zoology, Karaganda National Research University named after academician Ye.A. Buketov.<br>Project “CollembolaAI: digital monitoring of university campus biodiversity based on the Nature-Based Solutions concept”, internal grant No. 35-ВГ-26. Data and images — CC BY 4.0.',
- st:['sites','sampling events','individuals counted','taxa and morphotypes','families','slides in the collection'],allM:'All months',
+ st:['habitat types','sampling events','individuals counted','taxa and morphotypes','families','slides in the collection'],allM:'All months',
  th:['Date','Method','Ind.','Taxa','QBS-c','Class'],lit:'sample',trap:'trap',none:'No samples for the selected filters',plus:'“+” — in some samples specimens were too numerous to count.',
  tx:'taxa',many:'numerous, not counted',sat:'Satellite image of the site (Esri World Imagery)'}};
 let lang='ru'; try{const q=new URLSearchParams(location.search).get('lang');const s=q||localStorage.getItem('cai-lang');if(s==='en'||s==='ru')lang=s}catch(e){}
@@ -215,7 +215,7 @@ function texts(){
   document.getElementById('lru').className=lang==='ru'?'on':''; document.getElementById('len').className=lang==='en'?'on':'';
   document.querySelectorAll('a[href^="soils.html"],a[href^="index.html"]').forEach(a=>a.href=a.getAttribute('href').split('?')[0]+'?lang='+lang);
   const T=D.tot;
-  document.getElementById('stats').innerHTML=[T.sites,T.events,fmt(T.ind),T.taxa,T.families,126].map((b,i)=>`<div class="stat"><b>${b}</b><span>${t.st[i]}</span></div>`).join('');
+  document.getElementById('stats').innerHTML=[22,T.events,fmt(T.ind),T.taxa,T.families,126].map((b,i)=>`<div class="stat"><b>${b}</b><span>${t.st[i]}</span></div>`).join('');
   const MN=lang==='ru'?D.months:D.months_en;
   fm.innerHTML=`<option value="0">${t.allM}</option>`+months.map(m=>`<option value="${m}"${F.month===m?' selected':''}>${MN[m][0].toUpperCase()+MN[m].slice(1)}</option>`).join('');
   document.getElementById('gal').innerHTML=V.map(v=>`<figure data-src="vouchers/${v.code}.jpg" data-cap="${esc(vname(v.name)+' · '+v.code+' · '+vcap(v.cap))}"><img src="vouchers/${v.code}.jpg" alt="${esc(vname(v.name))}" loading="lazy"><figcaption>${ital(vname(v.name))}<br><span class="note">${v.code}</span></figcaption></figure>`).join('');
@@ -264,6 +264,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.style.display='no
 const setLang=l=>{lang=l;try{localStorage.setItem('cai-lang',l)}catch(e){};texts()};
 document.getElementById('lru').onclick=()=>setLang('ru'); document.getElementById('len').onclick=()=>setLang('en');
 fit(); texts();
+window.addEventListener('load',()=>{map.invalidateSize();fit();});setTimeout(()=>{map.invalidateSize();fit();},600);
 })();
 </script>
 </body>
