@@ -22,3 +22,8 @@
 Данные и изображения — CC BY 4.0, © В.С. Абукенова, Ж.Ж. Блялова, Е.О. Шишкина, 2026.
 Библиотека карты Leaflet 1.9.4 — BSD-2-Clause (см. leaflet/LICENSE).
 Подложка: Esri World Imagery (Esri, Maxar, Earthstar Geographics); © участники OpenStreetMap.
+
+
+## Как цитировать
+
+Абукенова В.С., Блялова Ж.Ж., Шишкина Е.О. CollembolaAI: interactive map of Collembola sampling sites and biological soil condition on the campus of Buketov University (Karaganda, Kazakhstan), 2026. Version 1.0. Zenodo. https://doi.org/10.5281/zenodo.24933797
