@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CollembolaAI — коллемболы и биологическое качество почв кампуса КарНИУ</title>
+<meta name="description" content="Интерактивная карта почвенных коллембол кампуса КарНИУ им. академика Е.А. Букетова: точки отбора, индекс QBS-c, классы состояния почв, коллекция ваучерных микропрепаратов. Проект CollembolaAI, грант № 35-ВГ-26.">
+<link rel="icon" href="img/emblem.png">
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--dark:#15231B;--light:#F5F2E9;--light2:#E8E3D3;--moss:#3F7A3A;--mossl:#8CC27A;--amber:#D98E32;--body:#3E4A3C;--muted:#6B7468;--line:#D9D3C2;
+--c1:#1A9850;--c2:#91CF60;--c3:#FEE08B;--c4:#D73027;--cx:#8A8F86}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--light);color:var(--dark);font-family:Inter,Arial,sans-serif;font-size:16px;line-height:1.5}
+h1,h2,h3{font-family:Manrope,Arial,sans-serif;margin:0;letter-spacing:-.01em}
+a{color:var(--moss)}
+header{background:var(--dark);color:var(--light);padding:20px 32px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+header img{width:84px;height:84px;flex:none}
+header .t{flex:1;min-width:280px}
+header h1{font-size:30px;font-weight:800}
+header p{margin:4px 0 0;color:#C9D6C4;font-size:15px}
+header .links{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn.on{background:#3F7A3A;border-color:#3F7A3A}
+.lang{display:inline-flex;border:1px solid #4E6B55;border-radius:999px;overflow:hidden}
+.lang button{background:none;border:0;color:#C9D6C4;font:600 13px Inter,Arial,sans-serif;padding:8px 10px;cursor:pointer}
+.lang button.on{background:#8CC27A;color:#15231B}
+.btn{display:inline-block;padding:8px 14px;border-radius:999px;border:1px solid #4E6B55;color:var(--light);text-decoration:none;font-size:14px;font-weight:600}
+.btn:hover{background:#24382B}
+.stats{display:flex;gap:0;background:#1E3125;color:var(--light);flex-wrap:wrap}
+.stat{flex:1;min-width:140px;padding:14px 24px;border-right:1px solid #2C4434}
+.stat b{display:block;font-family:Manrope,Arial,sans-serif;font-size:28px;color:var(--mossl);line-height:1.1}
+.stat span{font-size:13px;color:#C9D6C4}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 400px;height:72vh;min-height:520px;border-bottom:1px solid var(--line)}
+#map{height:100%;background:#cfd8cf}
+aside{overflow-y:auto;background:#FBFAF5;border-left:1px solid var(--line);padding:18px 20px}
+aside h3{font-size:17px;margin:0 0 8px}
+.ctl{display:flex;flex-direction:column;gap:10px;margin-bottom:16px}
+.ctl label{font-size:13px;color:var(--muted);display:block;margin-bottom:3px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{flex:1;padding:7px 6px;border:0;background:#fff;font:inherit;font-size:13px;cursor:pointer;color:var(--body)}
+.seg button.on{background:var(--moss);color:#fff;font-weight:600}
+select{width:100%;padding:7px 8px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;background:#fff}
+.legend{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:13px;margin-bottom:6px}
+.dot{width:18px;height:18px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #9b9583}
+.note{font-size:12.5px;color:var(--muted);line-height:1.4}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:14px}
+.card img{width:100%;height:210px;object-fit:cover;display:block;cursor:zoom-in}
+.card .in{padding:12px 14px}
+.card h3{font-size:18px}
+.tag{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--light2);color:var(--body);margin:4px 4px 0 0}
+table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+th,td{padding:5px 4px;border-bottom:1px solid #EEE9DC;text-align:left;vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:12px}
+td.num{text-align:right;white-space:nowrap}
+.cls{display:inline-block;min-width:26px;text-align:center;border-radius:6px;font-weight:700;font-size:12px;padding:1px 4px}
+details{margin-top:6px}
+summary{cursor:pointer;color:var(--moss);font-size:13px;font-weight:600}
+.taxa{font-size:13px;columns:1;margin:6px 0 0;padding-left:18px}
+.hint{color:var(--muted);font-size:14px;margin-top:14px}
+.pin{font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45)}
+.pin.sel{outline:3px solid #fff;box-shadow:0 0 0 6px rgba(217,142,50,.85)}
+main{max-width:1100px;margin:0 auto;padding:36px 24px 20px}
+section{margin-bottom:40px}
+section h2{font-size:26px;font-weight:800;margin-bottom:10px}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.box{background:#FBFAF5;border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.box h3{font-size:17px;margin-bottom:6px}
+.classes{display:grid;grid-template-columns:auto 1fr;gap:8px 12px;align-items:center}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px}
+.gal figure{margin:0;background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:zoom-in}
+.gal img{width:100%;height:150px;object-fit:contain;background:#fff;display:block}
+.gal figcaption{padding:8px 10px;font-size:13.5px}
+.cite{font-size:14px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+footer{background:var(--dark);color:#C9D6C4;padding:22px 32px;font-size:13.5px}
+footer b{color:var(--light)}
+#lb{position:fixed;inset:0;background:rgba(10,18,13,.9);display:none;align-items:center;justify-content:center;z-index:2000;flex-direction:column;gap:10px;padding:20px}
+#lb img{max-width:96vw;max-height:84vh;border-radius:8px}
+#lb p{color:#E8E3D3;margin:0;font-size:14px;text-align:center;max-width:900px}
+@media (max-width:860px){.app{grid-template-columns:1fr;height:auto}#map{height:60vh}aside{border-left:0;border-top:1px solid var(--line)}}
+</style>
+</head>
+<body>
+<header>
+  <img src="img/emblem.png" alt="Эмблема проекта CollembolaAI">
+  <div class="t">
+    <h1>CollembolaAI</h1>
+    <p data-i="sub"></p>
+  </div>
+  <div class="links">
+    <a class="btn on" href="index.html" data-i="nav1"></a>
+    <a class="btn" href="soils.html" data-i="nav2"></a>
+    <a class="btn" href="https://doi.org/10.15468/rse9zq" target="_blank" rel="noopener" data-i="gbif"></a>
+    <a class="btn" href="https://doi.org/10.5281/zenodo.24052429" target="_blank" rel="noopener" data-i="zmic"></a>
+    <a class="btn" href="https://doi.org/10.5281/zenodo.23695717" target="_blank" rel="noopener" data-i="zph"></a>
+    <span class="lang"><button id="lru">RU</button><button id="len">EN</button></span>
+  </div>
+</header>
+<div class="stats" id="stats"></div>
+
+<div class="app">
+  <div id="map" role="region" aria-label="Карта точек отбора"></div>
+  <aside>
+    <div class="ctl">
+      <div><label data-i="lMethod"></label>
+        <div class="seg" id="fMethod">
+          <button data-v="all" class="on" data-i="mAll"></button><button data-v="litter" data-i="mLit"></button><button data-v="trap" data-i="mTrap"></button>
+        </div></div>
+      <div><label for="fMonth" data-i="lMonth"></label><select id="fMonth"></select></div>
+      <div class="seg" id="fView"><button data-v="campus" class="on" data-i="vCampus"></button><button data-v="all" data-i="vAll"></button></div>
+    </div>
+    <h3 data-i="legT"></h3>
+    <div class="legend">
+      <span class="dot" style="background:var(--c1)"></span><span data-i="c1"></span>
+      <span class="dot" style="background:var(--c2)"></span><span data-i="c2"></span>
+      <span class="dot" style="background:var(--c3)"></span><span data-i="c3"></span>
+      <span class="dot" style="background:var(--c4)"></span><span data-i="c4"></span>
+      <span class="dot" style="background:var(--cx)"></span><span data-i="c0"></span>
+    </div>
+    <p class="note" data-i="legNote"></p>
+    <div id="detail"><p class="hint" data-i="hint"></p></div>
+  </aside>
+</div>
+
+<main>
+  <section>
+    <h2 data-i="aboutT"></h2>
+    <p data-i="about"></p>
+    <div class="cols" style="margin-top:14px">
+      <div class="box"><h3 data-i="b1T"></h3><p style="margin:0" data-i="b1"></p></div>
+      <div class="box"><h3 data-i="b2T"></h3><p style="margin:0" data-i="b2"></p></div>
+      <div class="box"><h3 data-i="b3T"></h3><div class="classes">
+        <span class="cls" style="background:var(--c1);color:#fff">I</span><span data-i="k1"></span>
+        <span class="cls" style="background:var(--c2)">II</span><span>QBS-c 81–120</span>
+        <span class="cls" style="background:var(--c3)">III</span><span>QBS-c 41–80</span>
+        <span class="cls" style="background:var(--c4);color:#fff">IV</span><span data-i="k4"></span></div></div>
+    </div>
+  </section>
+  <section>
+    <h2 data-i="colT"></h2>
+    <p data-i="col"></p>
+    <div class="gal" id="gal"></div>
+  </section>
+  <section>
+    <h2 data-i="dataT"></h2>
+    <p data-i="data"></p>
+    <p class="cite">Abukenova V., Blyalova Zh., Golubkov I., Bairamova S., Khmel S. (2026). Springtails (Collembola) of urban green spaces of the campus of Karaganda National Research University named after academician Ye.A. Buketov and a control site near Ushtobe village (Bukhar-Zhyrau District, Karaganda Region, Kazakhstan), 2026. Sampling event dataset. Karaganda National Research University named after academician Ye.A. Buketov. <a href="https://doi.org/10.15468/rse9zq" target="_blank" rel="noopener">https://doi.org/10.15468/rse9zq</a></p>
+    <p class="note" data-i="dataNote"></p>
+  </section>
+</main>
+<footer data-i="foot"></footer>
+
+<div id="lb" role="dialog" aria-modal="true"><img alt=""><p></p></div>
+
+<script src="leaflet/leaflet.js"></script>
+<script src="data.js"></script>
+<script>
+(function(){
+const D=window.DATA, V=window.VOUCHERS;
+const I={
+ru:{sub:'Почвенные коллемболы и биологическое качество почв кампуса КарНИУ им. академика Е.А. Букетова · 2026',nav1:'Точки сбора',nav2:'Карта состояния почв',gbif:'Данные в GBIF',zmic:'Микрофото · Zenodo',zph:'Фото площадок · Zenodo',
+ lMethod:'Метод сбора',mAll:'Все',mLit:'Почвенные пробы',mTrap:'Ловушки',lMonth:'Месяц',vCampus:'Кампус',vAll:'Кампус + контроль (Уштобе)',legT:'Класс состояния почвы',
+ c1:'<b>I</b> — подстилка и почвенный ярус развиты',c2:'<b>II</b> — развита подстилка, почвенный ярус беднее',c3:'<b>III</b> — обеднённое сообщество',c4:'<b>IV</b> — на уровне степного контроля',c0:'только ловушки (класс не определяется)',
+ legNote:'Номера площадок — как в таблице 1 отчёта и на карте состояния почв; C1–C3 — контроль у пос. Уштобе. Цвет точки — лучший класс среди выбранных почвенных проб. Класс определяется только по почвенно-подстилочным пробам: QBS-c ловушек с ним не сравнивают.',
+ hint:'Нажмите на точку на карте, чтобы увидеть фото площадки, пробы и список таксонов.',
+ aboutT:'О проекте',about:'Коллемболы (ногохвостки) — самые многочисленные почвенные членистоногие и чуткий индикатор состояния почвы. В 2026 г. мы обследовали 22 типа местообитаний кампуса КарНИУ — аллеи, дендрарий, газоны, цветники, теплицы, компост, степные участки и болото — и контрольные участки целинной степи и лесополосы у пос. Уштобе. Материал собран почвенно-подстилочными пробами с выгонкой на воронках Тульгрена и почвенными ловушками. По составу коллембол для каждой пробы рассчитан индекс биологического качества почвы QBS-c.',
+ b1T:'Главный вывод',b1:'Лучшие почвы кампуса — под деревьями, где сохраняется подстилка: там QBS-c достигает 125–165, выше целинной степи (31–40). Худшие — партерный газон, теплицы и цветники.',
+ b2T:'Как считается QBS-c',b2:'Каждому таксону присваивается экоморфологический индекс EMI от 1 до 20 по семи признакам: чем сильнее вид приспособлен к жизни в почве, тем выше балл. QBS-c пробы — сумма EMI всех её таксонов.',
+ b3T:'Классы состояния',k1:'QBS-c &gt; 120 и ≥ 2 почвенных таксона',k4:'QBS-c ≤ 40 (уровень степного контроля)',
+ colT:'Эталонная коллекция',col:'126 постоянных микропрепаратов хранятся на кафедре зоологии КарНИУ; коллекция зарегистрирована в GRSciColl. Ниже — ваучерные экземпляры, их микрофотографии опубликованы в Zenodo (<a href="https://doi.org/10.5281/zenodo.24052429" target="_blank" rel="noopener">DOI 10.5281/zenodo.24052429</a>).',
+ dataT:'Данные и цитирование',data:'Все данные открыты по лицензии CC BY 4.0. При использовании ссылайтесь на набор данных:',
+ dataNote:'Определения проверены М.Б. Потаповым (МПГУ, Москва). Подложка карты: Esri, Maxar, Earthstar Geographics; © участники OpenStreetMap.',
+ foot:'<b>© В.С. Абукенова, Ж.Ж. Блялова, Е.О. Шишкина, 2026</b> · кафедра зоологии, НАО «Карагандинский национальный исследовательский университет имени академика Е.А. Букетова».<br>Проект «CollembolaAI: цифровой мониторинг биоразнообразия университетского кампуса на основе концепции Nature-Based Solutions», внутренний грант № 35-ВГ-26. Данные и изображения — CC BY 4.0.',
+ st:['площадок','событий отбора','особей учтено','таксонов и морфотипов','семейств','микропрепаратов в коллекции'],allM:'Все месяцы',
+ th:['Дата','Метод','Особей','Таксонов','QBS-c','Класс'],lit:'проба',trap:'ловушка',none:'Нет проб по выбранным фильтрам',plus:'«+» — в части проб особей было слишком много для подсчёта.',
+ tx:'таксонов',many:'много, не учитывались',sat:'Спутниковый снимок участка (Esri World Imagery)'},
+en:{sub:'Soil springtails and biological soil quality on the campus of Buketov University, Karaganda · 2026',nav1:'Sampling points',nav2:'Soil condition map',gbif:'Data on GBIF',zmic:'Micrographs · Zenodo',zph:'Site photos · Zenodo',
+ lMethod:'Sampling method',mAll:'All',mLit:'Soil samples',mTrap:'Pitfall traps',lMonth:'Month',vCampus:'Campus',vAll:'Campus + control (Ushtobe)',legT:'Soil condition class',
+ c1:'<b>I</b> — litter and soil layer well developed',c2:'<b>II</b> — developed litter, poorer soil layer',c3:'<b>III</b> — impoverished community',c4:'<b>IV</b> — at steppe control level',c0:'traps only (class not assigned)',
+ legNote:'Site numbers as in Table 1 of the report and on the soil condition map; C1–C3 are control sites near Ushtobe. Marker colour shows the best class among the selected soil samples. Classes are assigned to litter–soil samples only; trap QBS-c values are not comparable.',
+ hint:'Click a point on the map to see the site photo, samples and the list of taxa.',
+ aboutT:'About the project',about:'Springtails (Collembola) are the most abundant soil arthropods and a sensitive indicator of soil condition. In 2026 we surveyed 22 habitat types on the Buketov University campus — avenues, an arboretum, lawns, flower beds, greenhouses, a compost heap, steppe plots and a marsh — and control plots of virgin steppe and a shelterbelt near Ushtobe village. Material was collected by litter–topsoil sampling with Tullgren funnel extraction and by pitfall traps. For each sample the QBS-c soil biological quality index was calculated.',
+ b1T:'Main finding',b1:'The best soils on campus are under trees where litter is retained: QBS-c reaches 125–165, higher than in virgin steppe (31–40). The poorest are the parterre lawn, greenhouses and flower beds.',
+ b2T:'How QBS-c is calculated',b2:'Each taxon receives an eco-morphological index (EMI, 1–20) scored from seven traits: the more a species is adapted to life in soil, the higher the score. The QBS-c of a sample is the sum of EMI of all its taxa.',
+ b3T:'Condition classes',k1:'QBS-c &gt; 120 and ≥ 2 soil-dwelling taxa',k4:'QBS-c ≤ 40 (steppe control level)',
+ colT:'Reference collection',col:'126 permanent slides are kept at the Department of Zoology, Buketov University; the collection is registered in GRSciColl. Below are the voucher specimens; their micrographs are published on Zenodo (<a href="https://doi.org/10.5281/zenodo.24052429" target="_blank" rel="noopener">DOI 10.5281/zenodo.24052429</a>).',
+ dataT:'Data and citation',data:'All data are open under the CC BY 4.0 licence. Please cite the dataset:',
+ dataNote:'Identifications verified by M.B. Potapov (Moscow Pedagogical State University). Basemap: Esri, Maxar, Earthstar Geographics; © OpenStreetMap contributors.',
+ foot:'<b>© V.S. Abukenova, Zh.Zh. Blyalova, E.O. Shishkina, 2026</b> · Department of Zoology, Karaganda National Research University named after academician Ye.A. Buketov.<br>Project “CollembolaAI: digital monitoring of university campus biodiversity based on the Nature-Based Solutions concept”, internal grant No. 35-ВГ-26. Data and images — CC BY 4.0.',
+ st:['sites','sampling events','individuals counted','taxa and morphotypes','families','slides in the collection'],allM:'All months',
+ th:['Date','Method','Ind.','Taxa','QBS-c','Class'],lit:'sample',trap:'trap',none:'No samples for the selected filters',plus:'“+” — in some samples specimens were too numerous to count.',
+ tx:'taxa',many:'numerous, not counted',sat:'Satellite image of the site (Esri World Imagery)'}};
+let lang='ru'; try{const q=new URLSearchParams(location.search).get('lang');const s=q||localStorage.getItem('cai-lang');if(s==='en'||s==='ru')lang=s}catch(e){}
+const L_=()=>I[lang];
+const COL={I:'#1A9850',II:'#91CF60',III:'#FEE08B',IV:'#D73027',X:'#8A8F86'};
+const TXT={I:'#fff',II:'#15231B',III:'#15231B',IV:'#fff',X:'#fff'};
+const RANK={I:1,II:2,III:3,IV:4};
+const fmt=n=>n.toLocaleString(lang==='ru'?'ru-RU':'en-US');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ital=s=>esc(s).replace(/([A-Z][a-z]+(?: [a-z]{3,})?)/g,(m)=>/^(Esri|Ushtobe)/.test(m)?m:'<i>'+m+'</i>').replace(/<i>([A-Z][a-z]+) (sp|cf|gr)<\/i>/g,'<i>$1</i> $2');
+const vname=s=>lang==='en'?s.replace('морфотип','morphotype').replace('группа','group'):s;
+const vcap=s=>lang==='en'?s.replace('а – общий вид','a – habitus').replace('б – антенна','b – antenna').replace('в – фурка','c – furca').replace('г – мукро','d – mucro').replace(/; ([а-г]) – /g,'; $1 – '):s;
+const ruDate=d=>d.split('/').map(x=>x.slice(8,10)+'.'+x.slice(5,7)).join('–')+'.'+d.slice(0,4);
+const months=[...new Set(D.sites.flatMap(s=>s.events.map(e=>e.month)))].sort((a,b)=>a-b);
+const fm=document.getElementById('fMonth');
+let F={method:'all',month:0,view:'campus'};
+// spread coincident sites
+(function(){const g={};D.sites.forEach(s=>{const k=s.lat.toFixed(5)+','+s.lon.toFixed(5);(g[k]=g[k]||[]).push(s)});
+ Object.values(g).forEach(a=>{if(a.length<2)return;a.forEach((s,i)=>{const ang=2*Math.PI*i/a.length;s.lat+=0.00009*Math.sin(ang);s.lon+=0.00014*Math.cos(ang)})})})();
+
+function texts(){
+  const t=L_(); document.documentElement.lang=lang;
+  document.querySelectorAll('[data-i]').forEach(el=>{if(t[el.dataset.i]!=null)el.innerHTML=t[el.dataset.i]});
+  document.getElementById('lru').className=lang==='ru'?'on':''; document.getElementById('len').className=lang==='en'?'on':'';
+  document.querySelectorAll('a[href^="soils.html"],a[href^="index.html"]').forEach(a=>a.href=a.getAttribute('href').split('?')[0]+'?lang='+lang);
+  const T=D.tot;
+  document.getElementById('stats').innerHTML=[T.sites,T.events,fmt(T.ind),T.taxa,T.families,126].map((b,i)=>`<div class="stat"><b>${b}</b><span>${t.st[i]}</span></div>`).join('');
+  const MN=lang==='ru'?D.months:D.months_en;
+  fm.innerHTML=`<option value="0">${t.allM}</option>`+months.map(m=>`<option value="${m}"${F.month===m?' selected':''}>${MN[m][0].toUpperCase()+MN[m].slice(1)}</option>`).join('');
+  document.getElementById('gal').innerHTML=V.map(v=>`<figure data-src="vouchers/${v.code}.jpg" data-cap="${esc(vname(v.name)+' · '+v.code+' · '+vcap(v.cap))}"><img src="vouchers/${v.code}.jpg" alt="${esc(vname(v.name))}" loading="lazy"><figcaption>${ital(vname(v.name))}<br><span class="note">${v.code}</span></figcaption></figure>`).join('');
+  document.title=lang==='ru'?'CollembolaAI — коллемболы и биологическое качество почв кампуса КарНИУ':'CollembolaAI — springtails and soil quality on the Buketov University campus';
+  draw(); if(selected)show(selected); else document.getElementById('detail').innerHTML=`<p class="hint">${t.hint}</p>`;
+}
+const map=L.map('map',{zoomControl:true});
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Esri, Maxar, Earthstar Geographics'}).addTo(map);
+const osm=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});
+L.control.layers({'Esri':sat,'OSM':osm},{}, {position:'topright'}).addTo(map);
+L.control.scale({imperial:false}).addTo(map);
+const layer=L.layerGroup().addTo(map); let selected=null;
+const nm=s=>lang==='ru'?s.name:s.name_en;
+function evs(s){return s.events.filter(e=>(F.method==='all'||e.method===F.method)&&(!F.month||e.month===F.month))}
+function siteClass(list){let best=null;list.forEach(e=>{if(e.cls&&(!best||RANK[e.cls]<RANK[best]))best=e.cls});return best}
+function draw(){
+  layer.clearLayers();
+  D.sites.forEach(s=>{
+    if(F.view==='campus'&&s.control)return;
+    const list=evs(s); if(!list.length)return;
+    const c=siteClass(list)||'X';
+    const icon=L.divIcon({className:'',html:`<div class="pin${selected===s?' sel':''}" style="width:28px;height:28px;background:${COL[c]};color:${TXT[c]}">${s.no}</div>`,iconSize:[28,28],iconAnchor:[14,14]});
+    L.marker([s.lat,s.lon],{icon,title:s.no+'. '+nm(s)}).addTo(layer).on('click',()=>{selected=s;show(s);draw()});
+  });
+}
+function fit(){map.fitBounds(D.sites.filter(s=>F.view==='all'||!s.control).map(s=>[s.lat,s.lon]),{padding:[30,30]})}
+function show(s){
+  const t=L_(), list=evs(s);
+  const rows=list.map(e=>`<tr><td>${ruDate(e.date)}</td><td>${e.method==='litter'?t.lit:t.trap}</td><td class="num">${fmt(e.n)}${e.ncount?'+':''}</td><td class="num">${e.taxa}</td><td class="num">${e.qbs==null?'—':e.qbs}</td><td>${e.cls?`<span class="cls" style="background:${COL[e.cls]};color:${TXT[e.cls]}">${e.cls}</span>`:''}</td></tr>`).join('');
+  const taxa=list.map(e=>`<details><summary>${e.id} · ${e.taxa} ${t.tx}</summary><ul class="taxa">${e.list.map(([n,c])=>`<li>${ital(vname(n))} — ${c==null?t.many:c}</li>`).join('')}</ul></details>`).join('');
+  const ph=s.photo?`<img src="img/${s.photo}.jpg" alt="${esc(nm(s))}" data-cap="${esc(s.no+'. '+nm(s))}">`+(s.photo==='sat_c3'?`<p class="note" style="margin:4px 14px 0">${t.sat}</p>`:''):'';
+  document.getElementById('detail').innerHTML=`<div class="card">${ph}<div class="in"><h3>${s.no}. ${ital(nm(s))}</h3>
+   <span class="tag">${esc(lang==='ru'?s.group:s.group_en)}</span><span class="tag">${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}</span>
+   <table><thead><tr>${t.th.map((h,i)=>`<th${i>1&&i<5?' class="num"':''}>${h}</th>`).join('')}</tr></thead><tbody>${rows||`<tr><td colspan="6">${t.none}</td></tr>`}</tbody></table>
+   ${list.some(e=>e.ncount)?`<p class="note">${t.plus}</p>`:''}${taxa}</div></div>`;
+}
+function seg(id,key,cb){document.querySelectorAll('#'+id+' button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#'+id+' button').forEach(x=>x.classList.remove('on'));b.classList.add('on');F[key]=b.dataset.v;cb&&cb();draw();if(selected)show(selected)})}
+seg('fMethod','method'); seg('fView','view',fit);
+fm.onchange=()=>{F.month=+fm.value;draw();if(selected)show(selected)};
+const lb=document.getElementById('lb');
+function open(src,cap){lb.querySelector('img').src=src;lb.querySelector('p').textContent=cap||'';lb.style.display='flex'}
+document.getElementById('gal').onclick=e=>{const f=e.target.closest('figure');if(f)open(f.dataset.src,f.dataset.cap)};
+document.getElementById('detail').onclick=e=>{if(e.target.tagName==='IMG')open(e.target.src,e.target.dataset.cap)};
+lb.onclick=()=>lb.style.display='none';
+document.addEventListener('keydown',e=>{if(e.key==='Escape')lb.style.display='none'});
+const setLang=l=>{lang=l;try{localStorage.setItem('cai-lang',l)}catch(e){};texts()};
+document.getElementById('lru').onclick=()=>setLang('ru'); document.getElementById('len').onclick=()=>setLang('en');
+fit(); texts();
+})();
+</script>
+</body>
+</html>
