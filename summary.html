@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CollembolaAI — сводка мониторинга почв кампуса</title>
+<link rel="icon" href="img/emblem.png">
+<link rel="stylesheet" href="leaflet/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--dark:#15231B;--light:#F5F2E9;--light2:#E8E3D3;--moss:#3F7A3A;--mossl:#8CC27A;--amber:#D98E32;--body:#3E4A3C;--muted:#6B7468;--line:#D9D3C2;
+--c1:#1A9850;--c2:#91CF60;--c3:#FEE08B;--c4:#D73027}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--light);color:var(--dark);font-family:Inter,Arial,sans-serif;font-size:16px;line-height:1.5}
+h1,h2,h3{font-family:Manrope,Arial,sans-serif;margin:0;letter-spacing:-.01em}
+a{color:var(--moss)}
+header{background:var(--dark);color:var(--light);padding:20px 32px;display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+header img{width:84px;height:84px;flex:none}
+header .t{flex:1;min-width:280px}
+header h1{font-size:30px;font-weight:800}
+header p{margin:4px 0 0;color:#C9D6C4;font-size:15px}
+header .links{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-block;padding:8px 14px;border-radius:999px;border:1px solid #4E6B55;color:var(--light);text-decoration:none;font-size:14px;font-weight:600}
+.btn:hover{background:#24382B}
+.btn.on{background:#3F7A3A;border-color:#3F7A3A}
+.lang{display:inline-flex;border:1px solid #4E6B55;border-radius:999px;overflow:hidden}
+.lang button{background:none;border:0;color:#C9D6C4;font:600 13px Inter,Arial,sans-serif;padding:8px 10px;cursor:pointer}
+.lang button.on{background:#8CC27A;color:#15231B}
+.bar{position:sticky;top:0;z-index:5;background:#1E3125;color:var(--light);padding:12px 32px;display:flex;gap:22px;flex-wrap:wrap;align-items:center}
+.bar label{font-size:13px;color:#C9D6C4;margin-right:8px}
+.seg{display:inline-flex;border:1px solid #4E6B55;border-radius:10px;overflow:hidden;vertical-align:middle}
+.seg button{padding:7px 11px;border:0;background:transparent;color:#E8E3D3;font:inherit;font-size:13px;cursor:pointer}
+.seg button.on{background:var(--mossl);color:var(--dark);font-weight:600}
+select{padding:7px 8px;border:1px solid #4E6B55;border-radius:10px;font:inherit;font-size:13px;background:#24382B;color:#E8E3D3}
+main{max-width:1240px;margin:0 auto;padding:24px 24px 30px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:18px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.kpi b{display:block;font-family:Manrope,Arial,sans-serif;font-size:32px;line-height:1.1;color:var(--moss)}
+.kpi span{font-size:13px;color:var(--muted)}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px 18px;min-width:0}
+.panel.wide{grid-column:1/-1}
+.panel h2{font-size:18px;font-weight:800;margin-bottom:2px}
+.panel .sub{font-size:13px;color:var(--muted);margin:0 0 10px}
+.panel div[id^="c"] > svg{width:100%;height:auto;display:block;font-family:Inter,Arial,sans-serif}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12.5px;color:var(--body);margin-top:8px}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.empty{color:var(--muted);font-size:14px;padding:30px 0;text-align:center}
+.tip{position:fixed;pointer-events:none;background:var(--dark);color:#F5F2E9;font-size:12.5px;padding:6px 9px;border-radius:8px;display:none;z-index:50;max-width:280px;line-height:1.35}
+.note{font-size:13px;color:var(--muted);margin-top:18px;line-height:1.5}
+footer{background:var(--dark);color:#C9D6C4;padding:22px 32px;font-size:13.5px}
+footer b{color:var(--light)} footer a{color:#C9D6C4}
+.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;margin-bottom:18px}
+#map{height:520px;border-radius:10px;background:#cfd8cf}
+.pin{font-family:Manrope,Arial,sans-serif;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 4px rgba(0,0,0,.45);color:#15231B;cursor:pointer}
+.pin.dim{opacity:.25}.pin.sel{outline:3px solid #fff;box-shadow:0 0 0 6px rgba(217,142,50,.9)}
+.chip{display:none;align-items:center;gap:8px;background:#D98E32;color:#15231B;border-radius:999px;padding:6px 6px 6px 12px;font-size:13px;font-weight:600}
+.chip button{border:0;background:#15231B;color:#fff;border-radius:999px;width:22px;height:22px;cursor:pointer;font-size:13px;line-height:22px;padding:0}
+.lights{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:6px 0 12px}
+.light{border-radius:10px;padding:8px 10px;color:#15231B}
+.light b{display:block;font-family:Manrope,Arial,sans-serif;font-size:26px;line-height:1.1}
+.light span{font-size:11.5px;line-height:1.25;display:block}
+.stbl{max-height:330px;overflow:auto;border-top:1px solid #EEE9DC}
+.stbl table{width:100%;border-collapse:collapse;font-size:12.5px}
+.stbl td,.stbl th{padding:6px 5px;border-bottom:1px solid #EEE9DC;vertical-align:top;text-align:left}
+.stbl th{position:sticky;top:0;background:#fff;color:#6B7468;font-weight:600;font-size:11.5px}
+.stbl tr{cursor:pointer}.stbl tr:hover td{background:#F5F2E9}.stbl tr.on td{background:#FCEBD5}
+.cb{display:inline-block;min-width:26px;text-align:center;border-radius:6px;font-weight:700;font-size:11.5px;padding:1px 4px}
+.ref{color:#3F7A3A;font-weight:600;white-space:nowrap}
+@media (max-width:900px){.top{grid-template-columns:1fr}.grid{grid-template-columns:1fr}.bar{position:static}}
+</style>
+</head>
+<body>
+<header>
+  <img src="img/emblem.png" alt="Эмблема проекта CollembolaAI">
+  <div class="t"><h1>CollembolaAI</h1><p data-i="sub"></p></div>
+  <div class="links">
+    <a class="btn" href="index.html" data-i="nav1"></a>
+    <a class="btn" href="soils.html" data-i="nav2"></a>
+    <a class="btn on" href="summary.html" data-i="nav3"></a>
+    <a class="btn" href="https://doi.org/10.15468/rse9zq" target="_blank" rel="noopener" data-i="gbif"></a>
+    <span class="lang"><button id="lru">RU</button><button id="len">EN</button></span>
+  </div>
+</header>
+<div class="bar">
+  <div><label data-i="fSeason"></label><span class="seg" id="fSeason"></span></div>
+  <div><label data-i="fMethod"></label><span class="seg" id="fMethod"></span></div>
+  <div><label data-i="fGroup"></label><select id="fGroup"></select></div>
+  <span class="chip" id="chip"><span id="chipT"></span><button id="chipX" title="×">×</button></span>
+</div>
+<main>
+  <div class="kpis" id="kpis"></div>
+  <div class="top">
+    <div class="panel"><h2 data-i="pm"></h2><p class="sub" data-i="pms"></p><div id="map"></div></div>
+    <div class="panel"><h2 data-i="pg"></h2><p class="sub" data-i="pgs"></p><div class="lights" id="lights"></div><div class="stbl" id="stbl"></div><p class="sub" style="margin-top:8px" data-i="pgn"></p></div>
+  </div>
+  <div class="grid">
+    <div class="panel wide"><h2 data-i="p1"></h2><p class="sub" data-i="p1s"></p><div id="c1"></div></div>
+    <div class="panel"><h2 data-i="p2"></h2><p class="sub" data-i="p2s"></p><div id="c2"></div></div>
+    <div class="panel"><h2 data-i="p3"></h2><p class="sub" data-i="p3s"></p><div id="c3"></div></div>
+    <div class="panel"><h2 data-i="p4"></h2><p class="sub" data-i="p4s"></p><div id="c4"></div></div>
+    <div class="panel"><h2 data-i="p5"></h2><p class="sub" data-i="p5s"></p><div id="c5"></div></div>
+    <div class="panel"><h2 data-i="p6"></h2><p class="sub" data-i="p6s"></p><div id="c6"></div></div>
+    <div class="panel"><h2 data-i="p7"></h2><p class="sub" data-i="p7s"></p><div id="c7"></div></div>
+  </div>
+  <p class="note" data-i="note"></p>
+</main>
+<footer id="foot"></footer>
+<div class="tip" id="tip"></div>
+<script src="leaflet/leaflet.js"></script>
+<script src="summary_data.js"></script>
+<script>
+const S=window.SUM;
+const I={
+ru:{sub:'Сводка мониторинга почвенных коллембол кампуса КарНИУ им. академика Е.А. Букетова · 2026',nav1:'Точки сбора',nav2:'Карта состояния почв',nav3:'Сводка мониторинга',gbif:'Данные в GBIF',
+fSeason:'Сезон',fMethod:'Метод',fGroup:'Группа биотопов',all:'Все',spring:'Апрель',late:'Июнь–октябрь',litter:'Пробы',trap:'Ловушки',allg:'Все группы',
+k:['событий отбора','особей','таксонов','семейств','средний QBS-c проб'],
+pm:'Карта площадок',pms:'Цвет — текущий класс почвы (последняя подстилочно-почвенная проба в выбранном сезоне); серые — только ловушки. Нажмите на точку, чтобы показать на графиках эту площадку.',pg:'Для службы озеленения',pgs:'Площадки кампуса по текущему классу состояния почв и меры по методическим рекомендациям; в счётчиках степные участки не учитываются',pgn:'Степные участки — эталон зональной степи: низкий QBS-c там естественен, их не «улучшают», а сохраняют без полива, кошения и складирования.',cl:'Класс',site:'Площадка',meas:'Меры (раздел)',need:'требуют мер',ok:'в хорошем состоянии',selSite:'Площадка',etalon:'эталон',traps:'только ловушки',
+  lt:['I · хорошее','II · удовлетворительное','III · обеднённое','IV · требует мер'],
+  M:{trees:'сохранять опад, мульчировать приствольные круги, не уплотнять почву',lawnBad:'зоны редкого кошения, высокий срез, без кошения в засуху; групповые посадки с мульчей',lawnOk:'сохранять режим ухода, не уплотнять почву',steppe:'сохранять без полива, кошения и складирования',flower:'мульча и компост, без глубокой перекопки',green:'компост в грунт, точечная обработка, постоянные грядки',compost:'перемешивать, часть кучи оставлять ненарушенной'},
+p1:'Индекс QBS-c подстилочно-почвенных проб по группам биотопов',p1s:'Каждая точка — проба; черта — медиана; серая полоса — степной контроль Уштобе того же сезона',
+p2:'Классы состояния почв',p2s:'Число подстилочно-почвенных проб кампуса в классах I–IV',
+p3:'Весна и осень на одних площадках',p3s:'QBS-c проб 27 апреля и в июне–октябре на площадках, где пробы брали в оба срока',
+p4:'Жизненные формы по С.К. Стебаевой',p4s:'Доля особей каждой формы, %',
+p5:'Доминирующие таксоны',p5s:'10 таксонов с наибольшим числом особей',
+p6:'Кривая накопления таксонов',p6s:'Среднее число таксонов при случайном порядке событий отбора (300 перестановок)',
+p7:'Сборы по месяцам',p7s:'Число особей в пробах и ловушках по месяцам',
+cls:['I — подстилка и почвенный ярус развиты','II — развитая подстилка, почвенный ярус беднее','III — обеднённое сообщество','IV — на уровне степного контроля'],
+lf:['верхнеподстилочные','нижнеподстилочные','подстилочно-почвенные','верхнепочвенные','глубокопочвенные'],
+ctrl:'контроль',events:'событий',samples:'проб',ind:'особей',taxa:'таксонов',chao:'Оценка Chao2 — 38 таксонов',accAll:'все события',accL:'пробы',accT:'ловушки',
+spr:'27 апр.',aut:'июнь–окт.',none:'Нет данных для выбранных фильтров',
+mon:['','янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'],
+note:'Данные: набор GBIF doi:10.15468/rse9zq (версия 17). QBS-c — сумма экоморфологических индексов (EMI) всех таксонов пробы. Классы I–IV присвоены относительно контроля того же сезона (весна: QBS-c 31 и 40; осень: 42 и 7). Ловушки отражают активность на поверхности и в классах не участвуют.',
+foot:'<b>© В.С. Абукенова, Ж.Ж. Блялова, Е.О. Шишкина, 2026</b> · кафедра зоологии, НАО «Карагандинский национальный исследовательский университет имени академика Е.А. Букетова». Внутренний грант № 35-ВГ-26. Данные и изображения — CC BY 4.0. Как цитировать сайт: <a href="https://doi.org/10.5281/zenodo.24933797">doi:10.5281/zenodo.24933797</a>.<br>Контакты: <a href="mailto:abu-veronika@yandex.ru">abu-veronika@yandex.ru</a> · <a href="mailto:blyalovaz@inbox.ru">blyalovaz@inbox.ru</a>'},
+en:{sub:'Monitoring summary of soil springtails on the campus of Buketov University, Karaganda · 2026',nav1:'Sampling points',nav2:'Soil condition map',nav3:'Monitoring summary',gbif:'Data on GBIF',
+fSeason:'Season',fMethod:'Method',fGroup:'Habitat group',all:'All',spring:'April',late:'June–October',litter:'Samples',trap:'Traps',allg:'All groups',
+k:['sampling events','individuals','taxa','families','mean QBS-c of samples'],
+pm:'Site map',pms:'Colour — current soil class (latest litter–topsoil sample in the selected season); grey — traps only. Click a point to show that site in the charts.',pg:'For the campus greening service',pgs:'Campus sites by current soil condition class and measures from the methodological recommendations; steppe plots are not counted in the tiles',pgn:'Steppe plots are the reference of zonal steppe: low QBS-c is natural there; they are not “improved” but kept without irrigation, mowing or storage.',cl:'Class',site:'Site',meas:'Measures (section)',need:'need action',ok:'in good condition',selSite:'Site',etalon:'reference',traps:'traps only',
+  lt:['I · good','II · fair','III · impoverished','IV · needs action'],
+  M:{trees:'keep leaf litter, mulch tree circles, avoid soil compaction',lawnBad:'low-mowing zones, high cut, no mowing in drought; group plantings with mulch',lawnOk:'keep current care, avoid compaction',steppe:'keep without irrigation, mowing or storage',flower:'mulch and compost, no deep digging',green:'compost in substrate, spot treatment, permanent beds',compost:'turn regularly, keep part of the heap undisturbed'},
+p1:'QBS-c of litter–topsoil samples by habitat group',p1s:'Each dot is a sample; bar — median; grey band — Ushtobe steppe control of the same season',
+p2:'Soil condition classes',p2s:'Number of campus litter–topsoil samples in classes I–IV',
+p3:'Spring vs autumn at the same sites',p3s:'QBS-c of samples taken on 27 April and in June–October at sites sampled on both occasions',
+p4:'Life forms (S.K. Stebaeva)',p4s:'Share of individuals of each form, %',
+p5:'Dominant taxa',p5s:'10 taxa with the largest number of individuals',
+p6:'Taxon accumulation curve',p6s:'Mean number of taxa for a random order of sampling events (300 permutations)',
+p7:'Collections by month',p7s:'Number of individuals in samples and traps by month',
+cls:['I — litter and soil layer well developed','II — developed litter, poorer soil layer','III — impoverished community','IV — at steppe control level'],
+lf:['upper-litter','lower-litter','litter-soil','upper-soil','deep-soil'],
+ctrl:'control',events:'events',samples:'samples',ind:'individuals',taxa:'taxa',chao:'Chao2 estimate — 38 taxa',accAll:'all events',accL:'samples',accT:'traps',
+spr:'27 Apr',aut:'Jun–Oct',none:'No data for the selected filters',
+mon:['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],
+note:'Data: GBIF dataset doi:10.15468/rse9zq (version 17). QBS-c is the sum of eco-morphological indices (EMI) of all taxa in a sample. Classes I–IV are relative to the control of the same season (spring: QBS-c 31 and 40; autumn: 42 and 7). Pitfall traps reflect surface activity and are not classified.',
+foot:'<b>© V.S. Abukenova, Zh.Zh. Blyalova, E.O. Shishkina, 2026</b> · Department of Zoology, Karaganda National Research University named after academician Ye.A. Buketov. Internal grant No. 35-ВГ-26. Data and images — CC BY 4.0. Cite this website: <a href="https://doi.org/10.5281/zenodo.24933797">doi:10.5281/zenodo.24933797</a>.<br>Contacts: <a href="mailto:abu-veronika@yandex.ru">abu-veronika@yandex.ru</a> · <a href="mailto:blyalovaz@inbox.ru">blyalovaz@inbox.ru</a>'}};
+const CLSC={I:'#1A9850',II:'#91CF60',III:'#FEE08B',IV:'#D73027'};
+const LFC=['#f6d743','#f08c1e','#c2491b','#7a2d12','#1f0f08'];
+const GC=['#3F7A3A','#91CF60','#C7A24A','#D98E32','#6FA3C7','#8A8F86'];
+let lang='ru',F={s:'all',m:'all',g:-1,site:null};
+try{const q=new URLSearchParams(location.search).get('lang');const st=localStorage.getItem('cai-lang');lang=(q==='en'||q==='ru')?q:(st==='en'?'en':'ru');}catch(e){}
+const T=()=>I[lang];
+const gname=i=>lang==='ru'?S.groups[i]:S.groups_en[i];
+const shortG=i=>{const n=gname(i);return n.length>18?n.replace(/,.*$/,'…').replace(/\s*\(.*\)/,''):n};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const tip=document.getElementById('tip');
+document.addEventListener('mousemove',e=>{if(tip.style.display==='block'){tip.style.left=Math.min(e.clientX+14,innerWidth-300)+'px';tip.style.top=(e.clientY+14)+'px'}});
+function bindTips(el){el.querySelectorAll('[data-t]').forEach(n=>{n.addEventListener('mouseenter',()=>{tip.innerHTML=n.getAttribute('data-t');tip.style.display='block'});n.addEventListener('mouseleave',()=>tip.style.display='none')})}
+const seasonOk=e=>F.s==='all'||(F.s==='spring'?e.mo===4:e.mo>=6);
+function sel(opts={}){return S.events.filter(e=>(opts.noSeason||seasonOk(e))&&(opts.method?e.m===opts.method:(F.m==='all'||e.m===F.m))&&(opts.noGroup||F.g<0||e.g===F.g)&&(opts.noSite||!F.site||e.no===F.site))}
+function svg(w,h,inner){return `<svg viewBox="0 0 ${w} ${h}" role="img">${inner}</svg>`}
+function axisY(x0,y0,y1,max,step,w,fmt=v=>v){let s='';for(let v=0;v<=max+1e-9;v+=step){const y=y0-(y0-y1)*v/max;s+=`<line x1="${x0}" x2="${x0+w}" y1="${y}" y2="${y}" stroke="#EEE9DC"/><text x="${x0-6}" y="${y+4}" font-size="11" fill="#6B7468" text-anchor="end">${fmt(v)}</text>`}return s}
+function niceMax(v){const c=[5,10,20,25,40,50,100,150,200,250,500,1000,1500,2000,2500,3000,4000];for(const x of c)if(v<=x)return x;return Math.ceil(v/1000)*1000}
+function median(a){const b=[...a].sort((x,y)=>x-y);const n=b.length;return n?(n%2?b[(n-1)/2]:(b[n/2-1]+b[n/2])/2):0}
+// KPIs
+function kpis(){const ev=sel();const sp=new Set();let n=0;ev.forEach(e=>{n+=e.n;Object.keys(e.sp).forEach(k=>sp.add(k))});const fam=new Set([...sp].map(k=>S.fam[k]).filter(Boolean));
+const L=ev.filter(e=>e.m==='l');const mq=L.length?(L.reduce((a,e)=>a+e.qbs,0)/L.length):null;
+const v=[ev.length,n.toLocaleString(lang==='ru'?'ru-RU':'en-US'),sp.size,fam.size,mq===null?'—':mq.toFixed(0)];
+document.getElementById('kpis').innerHTML=v.map((x,i)=>`<div class="kpi"><b>${x}</b><span>${T().k[i]}</span></div>`).join('')}
+// C1 QBS strip
+function c1(){const ev=sel({method:'l',noSite:true});const el=document.getElementById('c1');if(!ev.length){el.innerHTML=`<p class="empty">${T().none}</p>`;return}
+const gs=[...new Set(ev.map(e=>e.g))].sort((a,b)=>a-b);const W=1180,H=330,x0=48,y0=280,y1=20,max=niceMax(Math.max(...ev.map(e=>e.qbs),45));const bw=(W-x0-10)/gs.length;let s=axisY(x0,y0,y1,max,max>100?25:10,W-x0-10);
+const Y=v=>y0-(y0-y1)*v/max;
+const band=F.s==='late'?[7,42]:F.s==='spring'?[31,40]:null;
+if(band){s+=`<rect x="${x0}" y="${Y(band[1])}" width="${W-x0-10}" height="${Y(band[0])-Y(band[1])}" fill="#8A8F86" opacity=".18"/><text x="${W-14}" y="${Y(band[1])-5}" font-size="11" fill="#6B7468" text-anchor="end">${T().ctrl} ${band[0]}–${band[1]}</text>`}
+gs.forEach((g,i)=>{const cx=x0+bw*(i+.5);const es=ev.filter(e=>e.g===g).sort((a,b)=>a.qbs-b.qbs);const md=median(es.map(e=>e.qbs));
+s+=`<line x1="${cx-bw*.28}" x2="${cx+bw*.28}" y1="${Y(md)}" y2="${Y(md)}" stroke="#15231B" stroke-width="3"/>`;
+es.forEach((e,j)=>{const jx=cx+((j%5)-2)*bw*.08+((j*37)%7-3)*1.2;const c=e.cls?CLSC[e.cls]:'#8A8F86';
+const hl=F.site&&e.no===F.site,fd=F.site&&!hl;s+=`<circle cx="${jx}" cy="${Y(e.qbs)}" r="${hl?10:7}" fill="${c}" stroke="${hl?'#D98E32':'#15231B'}" stroke-width="${hl?4:1}" opacity="${fd?.25:1}" data-t="<b>№ ${e.no}</b> ${esc(lang==='ru'?e.name:e.name_en)}<br>${e.date} · QBS-c ${e.qbs} · ${T().taxa}: ${e.taxa}${e.cls?' · '+e.cls:''}"/>`});
+s+=`<text x="${cx}" y="${y0+20}" font-size="12.5" fill="#3E4A3C" text-anchor="middle">${esc(shortG(g))}</text><text x="${cx}" y="${y0+36}" font-size="11" fill="#6B7468" text-anchor="middle">n = ${es.length}</text>`});
+el.innerHTML=svg(W,H+12,s)+`<div class="leg">${Object.keys(CLSC).map((k,i)=>`<span><i style="background:${CLSC[k]}"></i>${T().cls[i]}</span>`).join('')}${band?`<span><i style="background:#8A8F86;opacity:.4"></i>${T().ctrl}</span>`:''}</div>`;bindTips(el)}
+// C2 classes stacked by group
+function c2(){const ev=sel({method:'l'}).filter(e=>e.g!==5&&e.cls);const el=document.getElementById('c2');if(!ev.length){el.innerHTML=`<p class="empty">${T().none}</p>`;return}
+const gs=[...new Set(ev.map(e=>e.g))].sort((a,b)=>a-b);const W=560,rowH=40,x0=175,H=gs.length*rowH+40;const max=Math.max(...gs.map(g=>ev.filter(e=>e.g===g).length));const sc=(W-x0-30)/max;let s='';
+gs.forEach((g,i)=>{const y=10+i*rowH;let x=x0;s+=`<text x="${x0-8}" y="${y+21}" font-size="12" fill="#3E4A3C" text-anchor="end">${esc(shortG(g))}</text>`;
+['I','II','III','IV'].forEach(k=>{const n=ev.filter(e=>e.g===g&&e.cls===k).length;if(!n)return;s+=`<rect x="${x}" y="${y}" width="${n*sc}" height="28" rx="4" fill="${CLSC[k]}" stroke="#fff" data-t="${esc(shortG(g))}: ${T().cls[['I','II','III','IV'].indexOf(k)]} — ${n} ${T().samples}"/><text x="${x+n*sc/2}" y="${y+19}" font-size="12" font-weight="700" fill="${k==='I'||k==='IV'?'#fff':'#15231B'}" text-anchor="middle">${n}</text>`;x+=n*sc})});
+const tot={I:0,II:0,III:0,IV:0};ev.forEach(e=>tot[e.cls]++);
+s+=`<text x="${x0}" y="${H-8}" font-size="12" fill="#6B7468">I: ${tot.I} · II: ${tot.II} · III: ${tot.III} · IV: ${tot.IV}</text>`;
+el.innerHTML=svg(W,H,s);bindTips(el)}
+// C3 slopegraph
+function c3(){const el=document.getElementById('c3');const L=sel({method:'l',noSeason:true,noSite:true});const by={};L.forEach(e=>{(by[e.no]=by[e.no]||[]).push(e)});
+const pairs=Object.entries(by).filter(([k,a])=>a.some(e=>e.mo===4)&&a.some(e=>e.mo>=6)).map(([k,a])=>({no:k,g:a[0].g,name:lang==='ru'?a[0].name:a[0].name_en,sp:a.filter(e=>e.mo===4).map(e=>e.qbs).reduce((x,y)=>x+y,0)/a.filter(e=>e.mo===4).length,au:a.filter(e=>e.mo>=6).map(e=>e.qbs).reduce((x,y)=>x+y,0)/a.filter(e=>e.mo>=6).length}));
+if(!pairs.length){el.innerHTML=`<p class="empty">${T().none}</p>`;return}
+const W=560,H=300,xa=150,xb=410,y0=262,y1=24,max=niceMax(Math.max(...pairs.flatMap(p=>[p.sp,p.au])));const Y=v=>y0-(y0-y1)*v/max;let s=axisY(70,y0,y1,max,max>100?25:10,440);
+s+=`<text x="${xa}" y="${y0+24}" font-size="12.5" text-anchor="middle" fill="#3E4A3C">${T().spr}</text><text x="${xb}" y="${y0+24}" font-size="12.5" text-anchor="middle" fill="#3E4A3C">${T().aut}</text>`;
+const spread=(arr,key)=>{const o=arr.map(p=>({p,y:Y(p[key])})).sort((a,b)=>a.y-b.y);for(let i=1;i<o.length;i++)if(o[i].y-o[i-1].y<15)o[i].y=o[i-1].y+15;const m=new Map();o.forEach(x=>m.set(x.p,x.y));return m};const LY=spread(pairs,'sp'),RY=spread(pairs,'au');
+pairs.forEach(p=>{const c=GC[p.g];const t=`<b>№ ${p.no}</b> ${esc(p.name)}<br>QBS-c: ${p.sp.toFixed(0)} → ${p.au.toFixed(0)}`;
+const op=F.site&&F.site!==p.no?.25:1;s+=`<line opacity="${op}" x1="${xa}" x2="${xb}" y1="${Y(p.sp)}" y2="${Y(p.au)}" stroke="${c}" stroke-width="${F.site===p.no?5:3}" data-t="${t}"/><circle cx="${xa}" cy="${Y(p.sp)}" r="6" fill="${c}" data-t="${t}"/><circle cx="${xb}" cy="${Y(p.au)}" r="6" fill="${c}" data-t="${t}"/><text x="${xa-12}" y="${LY.get(p)+4}" font-size="12" text-anchor="end" fill="#15231B">№ ${p.no} · ${p.sp.toFixed(0)}</text><text x="${xb+12}" y="${RY.get(p)+4}" font-size="12" fill="#15231B">${p.au.toFixed(0)}</text>`});
+el.innerHTML=svg(W,H,s);bindTips(el)}
+// C4 life forms stacked % by group
+function c4(){const el=document.getElementById('c4');const ev=sel({noGroup:true});const gs=[...new Set(ev.map(e=>e.g))].sort((a,b)=>a-b).filter(g=>(F.g<0||g===F.g)&&ev.filter(e=>e.g===g).some(e=>e.lf.some(v=>v>0)));const H=gs.length*38+14;
+if(!gs.length){el.innerHTML=`<p class="empty">${T().none}</p>`;return}
+const W=560,rowH=38,x0=175;let s='';
+gs.forEach((g,i)=>{const es=ev.filter(e=>e.g===g);const lf=[0,0,0,0,0];es.forEach(e=>e.lf.forEach((v,j)=>lf[j]+=v));const tot=lf.reduce((a,b)=>a+b,0)||1;const y=8+i*rowH;let x=x0;const w=W-x0-16;
+s+=`<text x="${x0-8}" y="${y+19}" font-size="12" fill="#3E4A3C" text-anchor="end">${esc(shortG(g))}</text>`;
+lf.forEach((v,j)=>{if(!v)return;const ww=w*v/tot;s+=`<rect x="${x}" y="${y}" width="${ww}" height="26" fill="${LFC[j]}" data-t="${esc(shortG(g))}: ${T().lf[j]} — ${(100*v/tot).toFixed(1)}% (${v} ${T().ind})"/>`;if(ww>34)s+=`<text x="${x+ww/2}" y="${y+17}" font-size="11.5" font-weight="600" fill="${j<2?'#15231B':'#fff'}" text-anchor="middle">${Math.round(100*v/tot)}</text>`;x+=ww})});
+el.innerHTML=svg(W,H,s)+`<div class="leg">${T().lf.map((n,j)=>`<span><i style="background:${LFC[j]}"></i>${n}</span>`).join('')}</div>`;bindTips(el)}
+// C5 top taxa
+function c5(){const el=document.getElementById('c5');const ev=sel();const sp={};ev.forEach(e=>Object.entries(e.sp).forEach(([k,v])=>sp[k]=(sp[k]||0)+v));const top=Object.entries(sp).sort((a,b)=>b[1]-a[1]).slice(0,10);
+if(!top.length){el.innerHTML=`<p class="empty">${T().none}</p>`;return}
+const tot=Object.values(sp).reduce((a,b)=>a+b,0);const W=560,rowH=28,x0=210,H=top.length*rowH+10;const max=top[0][1];let s='';
+top.forEach(([k,v],i)=>{const y=6+i*rowH;const w=(W-x0-70)*v/max;const it=k.replace(/^(\S+)(.*)$/,(m,a,b)=>/ sp\.| g\.sp\./.test(k)?`<tspan font-style="italic">${esc(a)}</tspan>${esc(b)}`:`<tspan font-style="italic">${esc(k)}</tspan>`);
+s+=`<text x="${x0-8}" y="${y+15}" font-size="12.5" fill="#15231B" text-anchor="end">${/Entomobryidae g|Isotomidae g/.test(k)?esc(k):it}</text><rect x="${x0}" y="${y+2}" width="${Math.max(w,2)}" height="18" rx="3" fill="#3F7A3A" data-t="<i>${esc(k)}</i>: ${v} ${T().ind} (${(100*v/tot).toFixed(1)}%)"/><text x="${x0+w+6}" y="${y+15}" font-size="12" fill="#3E4A3C">${v} · ${(100*v/tot).toFixed(0)}%</text>`});
+el.innerHTML=svg(W,H,s);bindTips(el)}
+// C6 accumulation
+function c6(){const el=document.getElementById('c6');const A=S.acc;const W=560,H=300,x0=44,y0=258,y1=18,max=40;const n=A.all.length;const X=i=>x0+(W-x0-20)*i/(n-1);const Y=v=>y0-(y0-y1)*v/max;let s=axisY(x0,y0,y1,max,10,W-x0-20);
+[0,10,20,30,40,50,60,68].forEach(v=>{if(v<n)s+=`<text x="${X(v)}" y="${y0+16}" font-size="11" fill="#6B7468" text-anchor="middle">${v}</text>`});
+s+=`<text x="${(W+x0)/2}" y="${y0+34}" font-size="11.5" fill="#6B7468" text-anchor="middle">${T().events}</text>`;
+s+=`<line x1="${x0}" x2="${W-20}" y1="${Y(S.chao2)}" y2="${Y(S.chao2)}" stroke="#D98E32" stroke-width="2" stroke-dasharray="6 5"/><text x="${W-22}" y="${Y(S.chao2)-6}" font-size="11.5" fill="#A8641A" text-anchor="end">${T().chao}</text>`;
+const line=(a,c,lab)=>{const pts=a.map((v,i)=>`${x0+(W-x0-20)*i/(n-1)},${Y(v)}`).join(' ');return `<polyline points="${pts}" fill="none" stroke="${c}" stroke-width="3"/><text x="${x0+(W-x0-20)*(a.length-1)/(n-1)+4}" y="${Y(a[a.length-1])+4}" font-size="11.5" fill="${c}">${lab}</text>`};
+s+=line(A.all,'#15231B','')+line(A.l,'#3F7A3A','')+line(A.t,'#6FA3C7','');
+el.innerHTML=svg(W,H,s)+`<div class="leg"><span><i style="background:#15231B"></i>${T().accAll}: ${A.all[A.all.length-1].toFixed(0)}</span><span><i style="background:#3F7A3A"></i>${T().accL}: ${A.l[A.l.length-1].toFixed(0)}</span><span><i style="background:#6FA3C7"></i>${T().accT}: ${A.t[A.t.length-1].toFixed(0)}</span></div>`}
+// C7 by month
+function c7(){const el=document.getElementById('c7');const ev=sel({noSeason:false});const ms=[4,5,6,7,8,9,10];const W=560,H=280,x0=52,y0=236,y1=18;
+const v=ms.map(m=>({m,l:ev.filter(e=>e.mo===m&&e.m==='l').reduce((a,e)=>a+e.n,0),t:ev.filter(e=>e.mo===m&&e.m==='t').reduce((a,e)=>a+e.n,0),k:ev.filter(e=>e.mo===m).length}));
+const max=niceMax(Math.max(...v.map(x=>x.l+x.t),5));const Y=x=>y0-(y0-y1)*x/max;let s=axisY(x0,y0,y1,max,max/5,W-x0-12);const bw=(W-x0-12)/ms.length;
+v.forEach((d,i)=>{const x=x0+bw*i+bw*.2,w=bw*.6;let y=y0;[['l','#3F7A3A'],['t','#6FA3C7']].forEach(([k,c])=>{const h=y0-Y(d[k]);if(h>0){s+=`<rect x="${x}" y="${y-h}" width="${w}" height="${h}" fill="${c}" data-t="${T().mon[d.m]}: ${k==='l'?T().litter:T().trap} — ${d[k]} ${T().ind}"/>`;y-=h}});
+s+=`<text x="${x+w/2}" y="${y0+16}" font-size="11.5" fill="#3E4A3C" text-anchor="middle">${T().mon[d.m]}</text>`;if(d.k)s+=`<text x="${x+w/2}" y="${y-5}" font-size="11" fill="#6B7468" text-anchor="middle">${d.k}</text>`});
+el.innerHTML=svg(W,H,s)+`<div class="leg"><span><i style="background:#3F7A3A"></i>${T().litter}</span><span><i style="background:#6FA3C7"></i>${T().trap}</span><span style="color:#6B7468">${lang==='ru'?'цифра над столбцом — число событий':'number above bar — events'}</span></div>`;bindTips(el)}
+function siteStatus(no){const L=S.events.filter(e=>e.no===no&&e.m==='l'&&e.cls&&seasonOk(e));if(!L.length)return null;const last=L.map(e=>e.date).sort().pop();const r=L.filter(e=>e.date===last);const order=['I','II','III','IV'];const cls=r.map(e=>e.cls).sort((a,b)=>order.indexOf(b)-order.indexOf(a))[0];return{cls,date:last,qbs:Math.round(r.reduce((a,e)=>a+e.qbs,0)/r.length)}}
+function measure(st){const M=T().M,n=st.name;let k,ref;
+if(st.g===0){k='trees';ref='3.1–3.3'}else if(st.g===1){const s=siteStatus(st.no);k=s&&(s.cls==='III'||s.cls==='IV')?'lawnBad':'lawnOk';ref='4.1'}else if(st.g===2){k='steppe';ref='4.3'}
+else if(/Цветник/.test(n)){k='flower';ref='4.2'}else if(/Теплиц/.test(n)){k='green';ref='5.1'}else if(/Компост/.test(n)){k='compost';ref='5.2'}else return '';
+return `${M[k]} <span class="ref">(${lang==='ru'?'разд.':'sect.'} ${ref})</span>`}
+let map,mk={};
+function initMap(){map=L.map('map',{scrollWheelZoom:false});
+const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:17,maxZoom:20,attribution:'Esri, Maxar, Earthstar Geographics'}).addTo(map);
+const osm=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'});L.control.layers({'Esri':sat,'OpenStreetMap':osm},null,{position:'topleft'}).addTo(map);L.control.scale({imperial:false}).addTo(map);
+const seen={};S.sites.forEach(st=>{let k=st.lat.toFixed(5)+','+st.lon.toFixed(5),i=seen[k]||0;seen[k]=i+1;const ll=[st.lat,st.lon+i*0.00025];
+const m=L.marker(ll,{icon:L.divIcon({className:'',html:'',iconSize:[26,26]})}).addTo(map);m.on('click',()=>{F.site=F.site===st.no?null:st.no;render()});mk[st.no]=m});
+fitMap()}
+function fitMap(){const pts=S.sites.filter(st=>!st.ctrl).map(st=>[st.lat,st.lon]);map.fitBounds(L.latLngBounds(pts).pad(0.08))}
+function drawMap(){S.sites.forEach(st=>{const s=siteStatus(st.no);const c=s?CLSC[s.cls]:'#B9BDB5';const dim=(F.g>=0&&st.g!==F.g)||(F.site&&F.site!==st.no);const sz=st.no===F.site?30:24;
+mk[st.no].setIcon(L.divIcon({className:'',iconSize:[sz,sz],iconAnchor:[sz/2,sz/2],html:`<div class="pin${dim?' dim':''}${st.no===F.site?' sel':''}" style="width:${sz}px;height:${sz}px;background:${c};${s&&(s.cls==='I'||s.cls==='IV')?'color:#fff':''}">${st.no}</div>`}));
+const nm=lang==='ru'?st.name:st.name_en;mk[st.no].unbindTooltip().bindTooltip(`<b>№ ${st.no}</b> ${esc(nm)}${s?`<br>${T().cl} ${s.cls} · QBS-c ${s.qbs} · ${s.date}`:`<br>${T().traps}`}`,{direction:'top'})})}
+function lights(){const rows=S.sites.filter(st=>!st.ctrl&&(F.g<0||st.g===F.g)).map(st=>({st,s:siteStatus(st.no)})).filter(r=>r.s);
+const cnt={I:0,II:0,III:0,IV:0};rows.forEach(r=>{if(r.st.g!==2)cnt[r.s.cls]++});const keys=['I','II','III','IV'];
+document.getElementById('lights').innerHTML=keys.map((k,i)=>`<div class="light" style="background:${CLSC[k]}${k==='I'||k==='IV'?';color:#fff':''}"><b>${cnt[k]}</b><span>${T().lt[i]}</span></div>`).join('');
+const order={IV:0,III:1,II:2,I:3};rows.sort((a,b)=>(a.st.g===2)-(b.st.g===2)||order[a.s.cls]-order[b.s.cls]||a.s.qbs-b.s.qbs);
+document.getElementById('stbl').innerHTML=`<table><tr><th>№</th><th>${T().site}</th><th>${T().cl}</th><th>${T().meas}</th></tr>`+rows.map(r=>{const st=r.st,s=r.s,et=st.g===2;
+return `<tr data-no="${st.no}" class="${F.site===st.no?'on':''}"><td><b>${st.no}</b></td><td>${esc(lang==='ru'?st.name:st.name_en)}<br><span style="color:#6B7468">QBS-c ${s.qbs} · ${s.date}</span></td><td><span class="cb" style="background:${CLSC[s.cls]};color:${s.cls==='I'||s.cls==='IV'?'#fff':'#15231B'}">${s.cls}</span>${et?`<br><span style="color:#6B7468;font-size:11px">${T().etalon}</span>`:''}</td><td>${measure(st)}</td></tr>`}).join('')+'</table>';
+document.querySelectorAll('#stbl tr[data-no]').forEach(tr=>tr.onclick=()=>{F.site=F.site===tr.dataset.no?null:tr.dataset.no;render();if(F.site){const m=mk[F.site];map.setView(m.getLatLng(),Math.max(map.getZoom(),17))}})}
+function seg(id,opts,key){const el=document.getElementById(id);el.innerHTML=opts.map(([v,l])=>`<button data-v="${v}" class="${F[key]===v?'on':''}">${l}</button>`).join('');el.querySelectorAll('button').forEach(b=>b.onclick=()=>{F[key]=b.dataset.v;render()})}
+function render(){const t=T();document.documentElement.lang=lang;document.querySelectorAll('[data-i]').forEach(n=>{const k=n.getAttribute('data-i');if(t[k]!==undefined)n.innerHTML=t[k]});
+document.getElementById('foot').innerHTML=t.foot;document.title='CollembolaAI — '+t.nav3;
+seg('fSeason',[['all',t.all],['spring',t.spring],['late',t.late]],'s');seg('fMethod',[['all',t.all],['l',t.litter],['t',t.trap]],'m');
+const g=document.getElementById('fGroup');g.innerHTML=`<option value="-1">${t.allg}</option>`+S.groups.map((x,i)=>`<option value="${i}" ${F.g===i?'selected':''}>${esc(gname(i))}</option>`).join('');g.onchange=()=>{F.g=+g.value;render()};
+document.getElementById('lru').className=lang==='ru'?'on':'';document.getElementById('len').className=lang==='en'?'on':'';
+document.querySelectorAll('a[href$=".html"],a[href*=".html?"]').forEach(a=>a.href=a.getAttribute('href').split('?')[0]+'?lang='+lang);
+const st=F.site?S.sites.find(x=>x.no===F.site):null;const chip=document.getElementById('chip');chip.style.display=st?'inline-flex':'none';if(st)document.getElementById('chipT').textContent=`${t.selSite} № ${st.no}: ${lang==='ru'?st.name:st.name_en}`;
+if(!map)initMap();drawMap();lights();
+kpis();c1();c2();c3();c4();c5();c6();c7()}
+document.getElementById('chipX').onclick=()=>{F.site=null;render()};
+document.getElementById('lru').onclick=()=>{lang='ru';try{localStorage.setItem('cai-lang','ru')}catch(e){};render()};
+document.getElementById('len').onclick=()=>{lang='en';try{localStorage.setItem('cai-lang','en')}catch(e){};render()};
+render();
+</script>
+</body>
+</html>

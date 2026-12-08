@@ -91,6 +91,7 @@ footer b{color:var(--light)}
   <div class="links">
     <a class="btn on" href="index.html" data-i="nav1"></a>
     <a class="btn" href="soils.html" data-i="nav2"></a>
+    <a class="btn" href="summary.html" data-i="nav3"></a>
     <a class="btn" href="https://doi.org/10.15468/rse9zq" target="_blank" rel="noopener" data-i="gbif"></a>
     <a class="btn" href="https://doi.org/10.5281/zenodo.24052429" target="_blank" rel="noopener" data-i="zmic"></a>
     <a class="btn" href="https://doi.org/10.5281/zenodo.23695717" target="_blank" rel="noopener" data-i="zph"></a>
@@ -161,7 +162,7 @@ footer b{color:var(--light)}
 (function(){
 const D=window.DATA, V=window.VOUCHERS;
 const I={
-ru:{sub:'Почвенные коллемболы и биологическое качество почв кампуса КарНИУ им. академика Е.А. Букетова · 2026',nav1:'Точки сбора',nav2:'Карта состояния почв',gbif:'Данные в GBIF',zmic:'Микрофото · Zenodo',zph:'Фото площадок · Zenodo',
+ru:{sub:'Почвенные коллемболы и биологическое качество почв кампуса КарНИУ им. академика Е.А. Букетова · 2026',nav1:'Точки сбора',nav2:'Карта состояния почв',nav3:'Сводка мониторинга',gbif:'Данные в GBIF',zmic:'Микрофото · Zenodo',zph:'Фото площадок · Zenodo',
  lMethod:'Метод сбора',mAll:'Все',mLit:'Почвенные пробы',mTrap:'Ловушки',lMonth:'Месяц',vCampus:'Кампус',vAll:'Кампус + контроль (Уштобе)',legT:'Класс состояния почвы',
  c1:'<b>I</b> — подстилка и почвенный ярус развиты',c2:'<b>II</b> — развита подстилка, почвенный ярус беднее',c3:'<b>III</b> — обеднённое сообщество',c4:'<b>IV</b> — на уровне степного контроля',c0:'только ловушки (класс не определяется)',
  legNote:'Номера площадок — как в таблице 1 отчёта и на карте состояния почв; C1–C3 — контроль у пос. Уштобе. Цвет точки — лучший класс среди выбранных почвенных проб. Класс определяется только по почвенно-подстилочным пробам: QBS-c ловушек с ним не сравнивают.',
@@ -177,7 +178,7 @@ ru:{sub:'Почвенные коллемболы и биологическое �
  st:['типа местообитаний','событий отбора','особей учтено','таксонов и морфотипов','семейств','микропрепаратов в коллекции'],allM:'Все месяцы',
  th:['Дата','Метод','Особей','Таксонов','QBS-c','Класс'],lit:'проба',trap:'ловушка',none:'Нет проб по выбранным фильтрам',plus:'«+» — в части проб особей было слишком много для подсчёта.',
  tx:'таксонов',many:'много, не учитывались',sat:'Спутниковый снимок участка (Esri World Imagery)'},
-en:{sub:'Soil springtails and biological soil quality on the campus of Buketov University, Karaganda · 2026',nav1:'Sampling points',nav2:'Soil condition map',gbif:'Data on GBIF',zmic:'Micrographs · Zenodo',zph:'Site photos · Zenodo',
+en:{sub:'Soil springtails and biological soil quality on the campus of Buketov University, Karaganda · 2026',nav1:'Sampling points',nav2:'Soil condition map',nav3:'Monitoring summary',gbif:'Data on GBIF',zmic:'Micrographs · Zenodo',zph:'Site photos · Zenodo',
  lMethod:'Sampling method',mAll:'All',mLit:'Soil samples',mTrap:'Pitfall traps',lMonth:'Month',vCampus:'Campus',vAll:'Campus + control (Ushtobe)',legT:'Soil condition class',
  c1:'<b>I</b> — litter and soil layer well developed',c2:'<b>II</b> — developed litter, poorer soil layer',c3:'<b>III</b> — impoverished community',c4:'<b>IV</b> — at steppe control level',c0:'traps only (class not assigned)',
  legNote:'Site numbers as in Table 1 of the report and on the soil condition map; C1–C3 are control sites near Ushtobe. Marker colour shows the best class among the selected soil samples. Classes are assigned to litter–soil samples only; trap QBS-c values are not comparable.',
@@ -215,7 +216,7 @@ function texts(){
   const t=L_(); document.documentElement.lang=lang;
   document.querySelectorAll('[data-i]').forEach(el=>{if(t[el.dataset.i]!=null)el.innerHTML=t[el.dataset.i]});
   document.getElementById('lru').className=lang==='ru'?'on':''; document.getElementById('len').className=lang==='en'?'on':'';
-  document.querySelectorAll('a[href^="soils.html"],a[href^="index.html"]').forEach(a=>a.href=a.getAttribute('href').split('?')[0]+'?lang='+lang);
+  document.querySelectorAll('a[href^="soils.html"],a[href^="index.html"],a[href^="summary.html"]').forEach(a=>a.href=a.getAttribute('href').split('?')[0]+'?lang='+lang);
   const T=D.tot;
   document.getElementById('stats').innerHTML=[22,T.events,fmt(T.ind),T.taxa,T.families,126].map((b,i)=>`<div class="stat"><b>${b}</b><span>${t.st[i]}</span></div>`).join('');
   const MN=lang==='ru'?D.months:D.months_en;

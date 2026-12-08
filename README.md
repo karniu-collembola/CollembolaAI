@@ -24,6 +24,12 @@
 Подложка: Esri World Imagery (Esri, Maxar, Earthstar Geographics); © участники OpenStreetMap.
 
 
+## Страницы сайта
+
+- `index.html` — точки сбора;
+- `soils.html` — карта состояния почв;
+- `summary.html` (+ `summary_data.js`) — сводка мониторинга: QBS-c по группам биотопов, классы I–IV, весна/осень, жизненные формы, доминанты, кривая накопления таксонов, сборы по месяцам. Данные для неё рассчитаны из набора GBIF версии 17.
+
 ## Как цитировать
 
 Абукенова В.С., Блялова Ж.Ж., Шишкина Е.О. CollembolaAI: interactive map of Collembola sampling sites and biological soil condition on the campus of Buketov University (Karaganda, Kazakhstan), 2026. Version 1.0. Zenodo. https://doi.org/10.5281/zenodo.24933797

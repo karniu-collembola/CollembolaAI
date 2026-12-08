@@ -60,6 +60,7 @@ tr.site{cursor:pointer} tr.site:hover{background:var(--chip)}
   <h1 id="t-title" style="flex:1">Биологическое состояние почв кампуса по коллемболам<small id="t-sub">КарНИУ им. Е.А. Букетова, 2026 · подстилочные пробы и ловушки</small></h1>
   <div class="row">
     <div class="tabs" role="group" aria-label="Слой карты" id="tabs"></div>
+    <a id="sumlink" href="summary.html" style="font:600 12px var(--f-body);color:var(--accent);text-decoration:none;border:1px solid var(--line);padding:6px 10px;border-radius:999px;background:var(--chip)"></a>
     <div class="seg" role="group" aria-label="Язык"><button id="lang-ru" aria-pressed="true">RU</button> <button id="lang-en" aria-pressed="false">EN</button></div>
   </div>
 </header>
@@ -188,6 +189,7 @@ function texts(){
   const t=T[lang]; document.documentElement.lang=lang;
   document.getElementById('back-t').textContent= lang==='ru'?'← CollembolaAI · точки сбора':'← CollembolaAI · sampling points';
   document.getElementById('back').href='index.html?lang='+lang;
+  document.getElementById('sumlink').textContent= lang==='ru'?'Сводка мониторинга →':'Monitoring summary →'; document.getElementById('sumlink').href='summary.html?lang='+lang;
   document.getElementById('t-title').innerHTML=`${t.title}<small>${t.sub}</small>`;
   document.getElementById('t-leg').textContent=t.leg; document.getElementById('t-tab').textContent=t.tab;
   document.getElementById('t-tabnote').textContent=t.tabnote; document.getElementById('t-foot').textContent=t.foot;
